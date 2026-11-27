@@ -1,100 +1,305 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 
 <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <meta name="viewport" content="width=device-width">
-    <title>TA</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TA · 作品集</title>
     <style>
-        #warp {
-            position: relative;
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f6fa;
+            color: #222736;
+            font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+        }
+
+        header {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 44px 24px 8px;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+            font-size: 32px;
+            letter-spacing: 2px;
+        }
+
+        header p {
+            margin: 0;
+            color: #717788;
+            font-size: 14px;
+        }
+
+        main {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 8px 24px 64px;
+        }
+
+        section {
+            margin-top: 40px;
+        }
+
+        section h2 {
+            margin: 0 0 18px;
+            padding-left: 12px;
+            border-left: 4px solid #4f6ef7;
+            font-size: 20px;
+            line-height: 1.4;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 18px;
+        }
+
+        .card {
             display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            width: 99%;
-            height: 60%;
-        }
-
-        #warp a,
-        #warp a:hover,
-        #warp a:link,
-        #warp a:visited {
-            width: 340px;
-            height: auto;
-            display: inline-block;
-            text-align: center;
-            line-height: 50px;
-            margin: 8px;
-            background: aliceblue;
-            font-size: 25px;
-            font-family: Microsoft YaHei;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 2px 10px rgba(24, 34, 66, .07);
+            color: inherit;
             text-decoration: none;
-            vertical-align: -webkit-baseline-middle;
-            color: #333;
+            transition: transform .2s ease, box-shadow .2s ease;
         }
 
-        #warp a p {
-            height: 50px;
-            line-height: 50px;
+        .card:hover,
+        .card:focus-visible {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px rgba(24, 34, 66, .16);
+            outline: none;
         }
 
-        .preview_box img {
-            width: 200px;
+        .thumb {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            background: #e8ebf2;
         }
 
-        .preview_box video {
-            width: 90%;
+        .thumb img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .35s ease;
+        }
+
+        .card:hover .thumb img {
+            transform: scale(1.05);
+        }
+
+        .placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #e9edff, #dfe5f8);
+            color: #5566a8;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: .12em;
+        }
+
+        .placeholder.pdf {
+            background: linear-gradient(135deg, #ffede9, #fbe0da);
+            color: #b4604c;
+        }
+
+        .title {
+            display: flex;
+            align-items: center;
+            min-height: 58px;
+            padding: 12px 14px;
+            font-size: 15px;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding-top: 28px;
+            }
+
+            .grid {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                gap: 12px;
+            }
+
+            .title {
+                font-size: 13px;
+                min-height: 50px;
+            }
         }
     </style>
 </head>
 
 <body>
-    <div id="warp">
-        <h2>最近一年</h2>
-    </div>
-    <div id="warp">
-        <a
-            href="https://parse.model.pm.bjocd.com/BIMComposer/new/index.html?projectId=1968b94d-e91f-4484-ad3f-b5916f314cc2&model=b2aaacaa-6e26-43eb-a4c5-b954890137ca">宝利大厦34层施工图模型-bim</a>
-        <a
-            href="https://parse.model.pm.bjocd.com/BIMComposer/new/index.html?projectId=1968b94d-e91f-4484-ad3f-b5916f314cc2&model=e39f488b6b1eb1981ce4f3d558a42a02">40F-bim</a>
-    </div>
-    <div id="warp">
-        <h2>2017~2020.1</h2>
-    </div>
-    <div id="warp">
-        <a href="./edu/AstronomicalSystem/index.html">天体系统-带shader</a>
-        <a href="https://parse.model.pm.bjocd.com/BIMComposer/new/AstronomicalSystem.pdf">天体系统-策划案</a>
-        <a href="./edu/miniWeatherStation/index.html">迷你气象站</a>
-        <a href="https://parse.model.pm.bjocd.com/BIMComposer/new/miniWeatherStation.pdf">迷你气象站-策划案</a>
-        <a href="./edu/directionOfRotation/index.html">地球的自转方向</a>
-        <a href="./edu/VectorWithTriangleCenterOfGravity/index.html">向量与三角形四心-重心</a>
-        <a href="./edu/VectorOfRule/index.html">向量加法的三角形、四边形法则</a>
-        <a href="./edu/VectorByProjection/index.html">向量的投影</a>
-        <a href="./edu/TangentFunctionGraphic/index.html">正切函数图像</a>
-        <a href="./edu/SolarSystem/index.html">太阳系</a>
-        <a href="./edu/SolarHeightAngle/index.html">正午太阳高度角分布规律</a>
-        <a href="./edu/SolarElevationAngle/index.html">太阳高度角</a>
-        <a href="./edu/PlaneVectorEqualLine/index.html">平面向量等和线</a>
-        <a href="./edu/MovementOfTheEarth/index.html">地球的运动-带shader</a>
-        <a href="https://parse.model.pm.bjocd.com/BIMComposer/new/MovementOfTheEarth.pdf">1地球的运动-策划案</a>
-        <a href="./edu/LatitudeAndWarp/index.html">经纬网的定位作用</a>
-        <a href="https://parse.model.pm.bjocd.com/BIMComposer/new/LatitudeAndWarp.pdf">经纬网的定位作用-策划案</a>
-        <a href="./edu/InterpretationOfLocalViews/index.html">局部经纬网视图的判读</a>
-        <a href="./edu/DirectRangeOfSun/index.html">黄赤交角与太阳直射范围-带shader</a>
-        <a href="./edu/DirectAndOblique2D/index.html"> 直射与斜射-带shader</a>
-        <a href="./edu/DirectAndOblique3D/index.html"> 直射与斜射(3D形式示意)</a>
-        <a href="./edu/CrossSectionOfCube/index.html">正方体截面-带shader</a>
-        <a href="./edu/CircleOfMongolian/index.html">蒙日圆</a>
-        <a href="./edu/Demo/IsobaricSurface/index.html">等高线-带shader</a>
-    </div>
-    <div id="warp">
-        <h2>官方demo重构到框架中</h2>
-    </div>
-    <div id="warp">
-        <a href="./edu/Demo/lightNode/index.html">光照-节点材质</a>
-        <a href="./edu/Demo/MarbleTower/index.html">物理引擎</a>
-        <a href="./edu/Demo/LatitudeAndWarp/index.html">斧头-shader动画，以及变形动画</a>
-    </div>
+    <header>
+        <h1>TA</h1>
+        <p>交互教学演示与 3D 实验作品集</p>
+    </header>
+
+    <main>
+        <section>
+            <h2>最近一年</h2>
+            <div class="grid">
+                <a class="card"
+                    href="https://parse.model.pm.bjocd.com/BIMComposer/new/index.html?projectId=1968b94d-e91f-4484-ad3f-b5916f314cc2&amp;model=b2aaacaa-6e26-43eb-a4c5-b954890137ca">
+                    <div class="thumb"><div class="placeholder">BIM</div></div>
+                    <div class="title">宝利大厦34层施工图模型-bim</div>
+                </a>
+                <a class="card"
+                    href="https://parse.model.pm.bjocd.com/BIMComposer/new/index.html?projectId=1968b94d-e91f-4484-ad3f-b5916f314cc2&amp;model=e39f488b6b1eb1981ce4f3d558a42a02">
+                    <div class="thumb"><div class="placeholder">BIM</div></div>
+                    <div class="title">40F-bim</div>
+                </a>
+            </div>
+        </section>
+
+        <section>
+            <h2>2017~2020.1</h2>
+            <div class="grid">
+                <a class="card" href="./edu/AstronomicalSystem/index.html">
+                    <div class="thumb"><img src="./thumbnails/AstronomicalSystem.jpg" alt="天体系统" loading="lazy"></div>
+                    <div class="title">天体系统-带shader</div>
+                </a>
+                <a class="card" href="https://parse.model.pm.bjocd.com/BIMComposer/new/AstronomicalSystem.pdf">
+                    <div class="thumb"><div class="placeholder pdf">PDF</div></div>
+                    <div class="title">天体系统-策划案</div>
+                </a>
+                <a class="card" href="./edu/miniWeatherStation/index.html">
+                    <div class="thumb"><img src="./thumbnails/miniWeatherStation.jpg" alt="迷你气象站" loading="lazy"></div>
+                    <div class="title">迷你气象站</div>
+                </a>
+                <a class="card" href="https://parse.model.pm.bjocd.com/BIMComposer/new/miniWeatherStation.pdf">
+                    <div class="thumb"><div class="placeholder pdf">PDF</div></div>
+                    <div class="title">迷你气象站-策划案</div>
+                </a>
+                <a class="card" href="./edu/directionOfRotation/index.html">
+                    <div class="thumb"><img src="./thumbnails/directionOfRotation.jpg" alt="地球的自转方向" loading="lazy"></div>
+                    <div class="title">地球的自转方向</div>
+                </a>
+                <a class="card" href="./edu/VectorWithTriangleCenterOfGravity/index.html">
+                    <div class="thumb"><img src="./thumbnails/VectorWithTriangleCenterOfGravity.jpg" alt="向量与三角形四心-重心" loading="lazy"></div>
+                    <div class="title">向量与三角形四心-重心</div>
+                </a>
+                <a class="card" href="./edu/VectorOfRule/index.html">
+                    <div class="thumb"><img src="./thumbnails/VectorOfRule.jpg" alt="向量加法的三角形、四边形法则" loading="lazy"></div>
+                    <div class="title">向量加法的三角形、四边形法则</div>
+                </a>
+                <a class="card" href="./edu/VectorByProjection/index.html">
+                    <div class="thumb"><img src="./thumbnails/VectorByProjection.jpg" alt="向量的投影" loading="lazy"></div>
+                    <div class="title">向量的投影</div>
+                </a>
+                <a class="card" href="./edu/TangentFunctionGraphic/index.html">
+                    <div class="thumb"><img src="./thumbnails/TangentFunctionGraphic.jpg" alt="正切函数图像" loading="lazy"></div>
+                    <div class="title">正切函数图像</div>
+                </a>
+                <a class="card" href="./edu/SolarSystem/index.html">
+                    <div class="thumb"><img src="./thumbnails/SolarSystem.jpg" alt="太阳系" loading="lazy"></div>
+                    <div class="title">太阳系</div>
+                </a>
+                <a class="card" href="./edu/SolarHeightAngle/index.html">
+                    <div class="thumb"><img src="./thumbnails/SolarHeightAngle.jpg" alt="正午太阳高度角分布规律" loading="lazy"></div>
+                    <div class="title">正午太阳高度角分布规律</div>
+                </a>
+                <a class="card" href="./edu/SolarElevationAngle/index.html">
+                    <div class="thumb"><img src="./thumbnails/SolarElevationAngle.jpg" alt="太阳高度角" loading="lazy"></div>
+                    <div class="title">太阳高度角</div>
+                </a>
+                <a class="card" href="./edu/PlaneVectorEqualLine/index.html">
+                    <div class="thumb"><img src="./thumbnails/PlaneVectorEqualLine.jpg" alt="平面向量等和线" loading="lazy"></div>
+                    <div class="title">平面向量等和线</div>
+                </a>
+                <a class="card" href="./edu/MovementOfTheEarth/index.html">
+                    <div class="thumb"><img src="./thumbnails/MovementOfTheEarth.jpg" alt="地球的运动-带shader" loading="lazy"></div>
+                    <div class="title">地球的运动-带shader</div>
+                </a>
+                <a class="card" href="https://parse.model.pm.bjocd.com/BIMComposer/new/MovementOfTheEarth.pdf">
+                    <div class="thumb"><div class="placeholder pdf">PDF</div></div>
+                    <div class="title">1地球的运动-策划案</div>
+                </a>
+                <a class="card" href="./edu/LatitudeAndWarp/index.html">
+                    <div class="thumb"><img src="./thumbnails/LatitudeAndWarp.jpg" alt="经纬网的定位作用" loading="lazy"></div>
+                    <div class="title">经纬网的定位作用</div>
+                </a>
+                <a class="card" href="https://parse.model.pm.bjocd.com/BIMComposer/new/LatitudeAndWarp.pdf">
+                    <div class="thumb"><div class="placeholder pdf">PDF</div></div>
+                    <div class="title">经纬网的定位作用-策划案</div>
+                </a>
+                <a class="card" href="./edu/InterpretationOfLocalViews/index.html">
+                    <div class="thumb"><img src="./thumbnails/InterpretationOfLocalViews.jpg" alt="局部经纬网视图的判读" loading="lazy"></div>
+                    <div class="title">局部经纬网视图的判读</div>
+                </a>
+                <a class="card" href="./edu/DirectRangeOfSun/index.html">
+                    <div class="thumb"><img src="./thumbnails/DirectRangeOfSun.jpg" alt="黄赤交角与太阳直射范围-带shader" loading="lazy"></div>
+                    <div class="title">黄赤交角与太阳直射范围-带shader</div>
+                </a>
+                <a class="card" href="./edu/DirectAndOblique2D/index.html">
+                    <div class="thumb"><img src="./thumbnails/DirectAndOblique2D.jpg" alt="直射与斜射-带shader" loading="lazy"></div>
+                    <div class="title">直射与斜射-带shader</div>
+                </a>
+                <a class="card" href="./edu/DirectAndOblique3D/index.html">
+                    <div class="thumb"><img src="./thumbnails/DirectAndOblique3D.jpg" alt="直射与斜射(3D形式示意)" loading="lazy"></div>
+                    <div class="title">直射与斜射(3D形式示意)</div>
+                </a>
+                <a class="card" href="./edu/CrossSectionOfCube/index.html">
+                    <div class="thumb"><img src="./thumbnails/CrossSectionOfCube.jpg" alt="正方体截面-带shader" loading="lazy"></div>
+                    <div class="title">正方体截面-带shader</div>
+                </a>
+                <a class="card" href="./edu/CircleOfMongolian/index.html">
+                    <div class="thumb"><img src="./thumbnails/CircleOfMongolian.jpg" alt="蒙日圆" loading="lazy"></div>
+                    <div class="title">蒙日圆</div>
+                </a>
+                <a class="card" href="./edu/Demo/IsobaricSurface/index.html">
+                    <div class="thumb"><img src="./thumbnails/IsobaricSurface.jpg" alt="等高线-带shader" loading="lazy"></div>
+                    <div class="title">等高线-带shader</div>
+                </a>
+            </div>
+        </section>
+
+        <section>
+            <h2>官方demo重构到框架中</h2>
+            <div class="grid">
+                <a class="card" href="./edu/Demo/lightNode/index.html">
+                    <div class="thumb"><img src="./thumbnails/lightNode.jpg" alt="光照-节点材质" loading="lazy"></div>
+                    <div class="title">光照-节点材质</div>
+                </a>
+                <a class="card" href="./edu/Demo/MarbleTower/index.html">
+                    <div class="thumb"><img src="./thumbnails/MarbleTower.jpg" alt="物理引擎" loading="lazy"></div>
+                    <div class="title">物理引擎</div>
+                </a>
+                <a class="card" href="./edu/Demo/PocketAxe/index.html">
+                    <div class="thumb"><img src="./thumbnails/PocketAxe.jpg" alt="斧头-shader动画，以及变形动画" loading="lazy"></div>
+                    <div class="title">斧头-shader动画，以及变形动画</div>
+                </a>
+            </div>
+        </section>
+
+        <section>
+            <h2>其他作品</h2>
+            <div class="grid">
+                <a class="card" href="./edu/DistanceBetweenSunAndEarth/index.html">
+                    <div class="thumb"><img src="./thumbnails/DistanceBetweenSunAndEarth.jpg" alt="日地距离" loading="lazy"></div>
+                    <div class="title">日地距离</div>
+                </a>
+                <a class="card" href="./edu/Demo/ModelViewer/index.html">
+                    <div class="thumb"><img src="./thumbnails/ModelViewer.jpg" alt="模型查看器" loading="lazy"></div>
+                    <div class="title">模型查看器</div>
+                </a>
+            </div>
+        </section>
+    </main>
 </body>
 
 </html>
