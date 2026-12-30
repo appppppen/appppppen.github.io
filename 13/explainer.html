@@ -1,0 +1,1333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../modules/theme.js"></script><script src="../modules/page.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Labyrinth Rolls</title>
+<meta name="description" content="How Codevember 2026 day 13, Labyrinth, carves playable marble mazes onto closed surfaces: closest-point projections, cell tilings and maze generators, a marble radius solved per maze, physics in the turning piece's frame, an auto tilt that steers by the smallest rotation, screen-space floor reflections (or the floor's own analytic trace), and builds in a worker behind a slide transition.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* One reading column on a workshop grey; figures are small benches of walnut, brass and steel. */
+:root {
+  --bg: #e4e1dc;
+  --panel: #eeebe6;
+  --ink: #1a1917;
+  --muted: #5b5751;
+  --line: #c9c3ba;
+  --accent: #9c5a1c;
+  --accent2: #36657d;
+  --stage: #dbd7d0;
+  --stage-ink: #857e75;
+  --floor: #c9b49a;
+  --wall: #6e5a3f;
+  --marble: #b3202f;
+  --thread: #c08a2a;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Literata", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121211; --panel: #1b1a19; --ink: #ece8e2; --muted: #a29d96; --line: #34312d;
+    --accent: #e09a5a; --accent2: #7db4d2; --stage: #0c0c0b; --stage-ink: #857e75;
+    --floor: #4a3a2a; --wall: #d2b07a; --marble: #e2474f; --thread: #e2b04a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121211; --panel: #1b1a19; --ink: #ece8e2; --muted: #a29d96; --line: #34312d;
+  --accent: #e09a5a; --accent2: #7db4d2; --stage: #0c0c0b; --stage-ink: #857e75;
+  --floor: #4a3a2a; --wall: #d2b07a; --marble: #e2474f; --thread: #e2b04a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+main { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 72px; }
+.col { max-width: 680px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-weight: 800; font-size: clamp(44px, 9vw, 104px); letter-spacing: -0.035em; }
+h2 { font-weight: 700; font-size: clamp(28px, 4.4vw, 42px); letter-spacing: -0.02em; }
+h3 { font-weight: 700; font-size: 19px; letter-spacing: -0.005em; }
+p { margin: 0; }
+.prose { display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow b { color: var(--accent); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.84em; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+section { display: flex; flex-direction: column; gap: 24px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-top: 48px; }
+.hero .lede { font-size: 20px; line-height: 1.5; max-width: 34ch; }
+.hero-text { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.hero h1 .holo { color: var(--accent); }
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .hero h1 .holo {
+    background: linear-gradient(100deg, var(--accent) 10%, var(--accent2) 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+}
+.hero figure { margin: 0; position: relative; }
+.hero img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 2px; background: var(--stage); }
+.hero figcaption { font: 400 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 400 13px/1.3 var(--mono); color: var(--muted); }
+.meta span b { color: var(--ink); font-weight: 600; }
+
+/* Figures */
+.fig { background: var(--panel); border-radius: 4px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.fig-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: baseline; }
+.fig-cap { font-size: 14.5px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
+.fig canvas { display: block; width: 100%; max-width: 100%; touch-action: pan-y; border-radius: 3px; background: var(--stage); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; font: 400 13px/1.2 var(--mono); color: var(--muted); }
+.controls label { display: flex; gap: 10px; align-items: center; }
+.controls output { color: var(--ink); min-width: 3ch; font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: var(--accent); width: 130px; }
+input[type="checkbox"] { accent-color: var(--accent); }
+select {
+  font: 400 13px/1.2 var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 3px; padding: 6px 8px;
+}
+button {
+  font: 600 13px/1 var(--mono); color: var(--bg); background: var(--ink); border: 0; border-radius: 3px;
+  padding: 9px 14px; cursor: pointer;
+}
+button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.readout { display: flex; flex-wrap: wrap; gap: 6px 22px; font: 400 13px/1.3 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.readout b { color: var(--ink); font-weight: 600; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.fact { background: var(--panel); border-radius: 4px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fact b { font: 700 15px/1.2 var(--display); }
+.fact span { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 24px; font-size: 15px; line-height: 1.45; margin: 0; padding: 0; list-style: none; }
+.keys li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.keys b { font: 600 13px/1 var(--mono); }
+footer { font: 400 13px/1.6 var(--mono); color: var(--muted); border-top: 1px solid var(--line); padding-top: 20px; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 28px; gap: 28px; }
+  .fig { padding: 16px; }
+  main { gap: 56px; }
+}
+
+/* Renders: segmented sets and drag-to-compare */
+.media { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; max-width: 560px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 4px; background: var(--panel); align-self: flex-start; }
+.fig .seg { background: var(--bg); }
+.seg button { background: transparent; color: var(--muted); font-weight: 400; padding: 7px 11px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.stack { position: relative; border-radius: 2px; overflow: hidden; }
+.stack img { display: block; width: 100%; height: auto; }
+.stack img + img { position: absolute; inset: 0; }
+.stack img:not(.on) { opacity: 0; visibility: hidden; }
+
+figcaption, .credit { font: 400 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.pair > .prose, .pair > .fig { min-width: 0; }
+.seg.seg-wide { flex-wrap: wrap; overflow: visible; }
+.stack::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); pointer-events: none; }
+@media (max-width: 760px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .seg button { min-height: 40px; padding: 10px 12px; }
+}
+@media (max-width: 420px) {
+  .seg:not(.seg-wide) { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { flex: none; white-space: nowrap; padding: 10px 9px; }
+}
+.fig-cap { text-wrap: pretty; }
+.pair-media { align-items: start; }
+.seg-3 { display: inline-grid; grid-template-columns: repeat(3, auto); }
+.seg-2 { display: inline-grid; grid-template-columns: repeat(2, auto); }
+.pads { display: flex; flex-wrap: wrap; gap: 8px; }
+.pads button.busy { opacity: 0.6; }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="hero-text">
+      <div class="eyebrow"><a href="../">Codevember 2026</a> · <b>Day 13</b> · Labyrinth</div>
+      <h1>How Labyrinth <span class="holo">rolls</span></h1>
+      <p class="lede">A marble maze carved all the way round a closed form. You turn the piece in your hands, and the marble rolls through channels that run underneath it and, on a torus, through the hole.</p>
+      <a class="live" href="./">See it live <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.6-4.2a.6.6 0 0 0 0-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></a>
+    </div>
+    <figure>
+      <img src="../screenshots/13.jpg" width="1080" height="1080" alt="A rounded dodecahedron in black carbon fibre, covered in a maze of polished titanium walls, with a small red marble at the top edge, on a grey studio backdrop." fetchpriority="high" decoding="async">
+      <figcaption>Carbon fibre and titanium on a rounded dodecahedron, with a ruby marble.</figcaption>
+    </figure>
+  </header>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The idea</div>
+      <h2>A tilt maze with no board</h2>
+      <p>Day 13's prompt was Labyrinth. The piece is the wooden toy where you tilt a board to roll a ball past the holes, with the board closed up into a solid: fourteen forms, from a sphere and a torus to rounded polyhedra, a pebble, a pillow and a trefoil knot. The corridors run all the way round. The marble is held to the floor rather than resting on it, and gravity, always straight down in the room, decides which way it rolls.</p>
+      <p>You drag to turn the piece; the camera stays put. Left alone, the piece steers itself, tilting the floor under the marble gently toward the way out. When the marble drops into the gold cup at the goal, a new labyrinth arrives.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg seg-wide" role="group" aria-label="Shape">
+          <button type="button" aria-pressed="true" data-cap="A sphere: the plainest core, a single point grown by a radius.">Sphere</button>
+          <button type="button" aria-pressed="false" data-cap="A rounded cube: a smaller box grown by a radius, its corridors folding over the edges.">Rounded cube</button>
+          <button type="button" aria-pressed="false" data-cap="A rounded dodecahedron: the intersection of twelve face planes, grown by a rounding ball.">Dodecahedron</button>
+          <button type="button" aria-pressed="false" data-cap="A pillow: a superellipsoid, a sphere squared off toward a box; its closest point takes a few Newton steps.">Pillow</button>
+          <button type="button" aria-pressed="false" data-cap="A pebble: an ellipsoid with three different axes.">Pebble</button>
+          <button type="button" aria-pressed="false" data-cap="A torus: a circle grown by a radius. Corridors run through the hole.">Torus</button>
+          <button type="button" aria-pressed="false" data-cap="A saddle ring: a tube round a closed curve that rises and falls three times (seen side-on here).">Saddle ring</button>
+          <button type="button" aria-pressed="false" data-cap="A trefoil: a tube round a knotted curve, the maze running along every loop.">Trefoil</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/shape-sphere.jpg" width="900" height="900" loading="lazy" alt="A wooden sphere carved with a winding maze, the marble in its start dish.">
+          <img src="explainer/shape-rounded-cube.jpg" width="900" height="900" loading="lazy" alt="A rounded wooden cube with maze corridors running over its edges.">
+          <img src="explainer/shape-dodecahedron.jpg" width="900" height="900" loading="lazy" alt="A rounded wooden dodecahedron covered in a maze.">
+          <img src="explainer/shape-pillow.jpg" width="900" height="900" loading="lazy" alt="A wooden superellipsoid pillow carved with a grid maze.">
+          <img src="explainer/shape-pebble.jpg" width="900" height="900" loading="lazy" alt="A flattened wooden pebble with a maze carved round it.">
+          <img src="explainer/shape-torus.jpg" width="900" height="900" loading="lazy" alt="A wooden torus with maze walls running round its tube and through the hole.">
+          <img src="explainer/shape-saddle-ring.jpg" width="900" height="900" loading="lazy" alt="A wooden ring tube waving up and down, carved with a maze.">
+          <img src="explainer/shape-trefoil.jpg" width="900" height="900" loading="lazy" alt="A wooden trefoil knot tube carved with a maze.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 13, eight of the fourteen shapes in walnut and brass, polyhedral cells and a backtracker maze, the hint thread on, with the start dish turned toward the camera.</p>
+      </div>
+      <div class="prose">
+        <h3>What to watch</h3>
+        <p><strong>The underside</strong>: the marble runs round the bottom of the piece and through the hole of a torus without ever falling out.</p>
+        <p><strong>The steering</strong>: left alone, the piece turns just enough to keep the marble rolling at a walking pace, slowing it for turns, forks and tight doors.</p>
+        <p><strong>The rim</strong>: when the piece hides the marble, it shows through as a faint warm disc, brightest at its edge, and the camera glides round to find it.</p>
+        <p><strong>The finishes</strong>: polished floors mirror the walls and the marble; enamel, glaze and jade show their pattern below a clear coat.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Fourteen surfaces · <b>13/shapes.js</b></div>
+      <h2>Every point has a closest point</h2>
+      <p>Each shape is one function: give it a point and it returns the closest point on the surface and the normal there. Almost everything else is built on it. The tiling's vertices are projected onto the surface, the walls are resampled and projected so they follow its curve, and the marble is projected back onto it on every physics step. Each shape also has a signed distance, used to tell when part of the piece stands between the camera and the marble.</p>
+      <p>Most shapes are a simple core grown by a radius, which makes the projection exact and cheap: find the closest point on the core, then step out by the radius. The sphere's core is a point, the torus's a circle, the capsule's a segment, the bicone's a double cone, the rounded cube's a smaller box, and each rounded polyhedron's a smaller polyhedron, the intersection of its face planes. The rest need a few steps of iteration: the pebble (a triaxial ellipsoid), the pillow (a superellipsoid, a sphere squared off toward a box), and the saddle ring and trefoil, tubes round a closed curve whose closest point along the curve is found from a table of samples and refined with Newton's method.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Closest points, in cross-section</h3>
+        <div class="controls">
+          <label>Shape <select id="pShape"><option value="sphere">sphere</option><option value="cube" selected>rounded cube</option><option value="poly">rounded polyhedron</option><option value="capsule">capsule</option><option value="torus">torus</option></select></label>
+          <label><input id="pField" type="checkbox" checked> Field</label>
+        </div>
+      </div>
+      <canvas id="projCanvas" aria-label="A cross-section of a rounded shape. A grid of points around and inside it is joined by thin lines to the closest points on its outline. Moving the pointer over the figure moves a probe point, which is joined to its own closest point, with the surface normal drawn there."></canvas>
+      <div class="readout" id="pOut"></div>
+      <p class="fig-cap">Slices through the shapes' centres, using the same rule as the day's projections: closest point on the core (dashed), then out by the rounding radius. Move the pointer over the figure to move the probe. Points inside the core of a polyhedron go to the nearest face.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Cells and mazes · <b>13/maze.js</b></div>
+      <h2>Six tilings, four ways to carve</h2>
+      <p>A maze needs rooms. The surface is first cut into cells by one of six tilings, with Density setting how many. Polyhedral follows the form itself: triangles on the icosahedron, kites on the dodecahedron, quads from a cube projected onto the round shapes, rings of cells along the tubes. Triangular and hexagonal use a subdivided icosahedron and its dual (hexagons with a few pentagons). Octagonal is octagons and small diamonds; Masonry lays brick courses between two polar caps. On the torus and the tubes, these four wrap a staggered lattice or brick rings round the tube instead. Voronoi spreads seeds over the surface by farthest-point sampling (each new seed as far as it can be from the others, distances measured along the surface), and relaxes them so the cells even out. Edges too short to make a usable door stay closed for good (every cell keeps at least its widest edge), and sliver cells are sealed off.</p>
+      <p>Then one of four rules decides which walls open. Backtracker is a depth-first walk that prefers to keep going the way it came, so corridors are long and sweeping. Kruskal opens walls in random order whenever they join two separate regions, which gives many short forks and dead ends. Braided runs the backtracker, then opens one more wall at most dead ends, so the maze gets loops. Rings carves cheaply along lines of latitude (on the torus and the tubes, along the tube) and dearly across them, so it makes lanes joined by occasional gates.</p>
+    </div>
+    <div class="pair pair-media">
+      <div class="media" data-swap>
+        <div class="seg seg-wide seg-3" role="group" aria-label="Cells">
+          <button type="button" aria-pressed="true" data-cap="Polyhedral: on a sphere, quads from a cube projected onto it.">Polyhedral</button>
+          <button type="button" aria-pressed="false" data-cap="Triangular: a subdivided icosahedron.">Triangular</button>
+          <button type="button" aria-pressed="false" data-cap="Hexagonal: the dual of the subdivided icosahedron, hexagons with a few pentagons.">Hexagonal</button>
+          <button type="button" aria-pressed="false" data-cap="Octagonal: octagons with small diamonds between them.">Octagonal</button>
+          <button type="button" aria-pressed="false" data-cap="Masonry: brick courses running between two polar caps.">Masonry</button>
+          <button type="button" aria-pressed="false" data-cap="Voronoi: seeds spread along the surface and relaxed, so the cells are irregular but even.">Voronoi</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/tiling-polyhedral.jpg" width="900" height="900" loading="lazy" alt="A sphere maze laid out on a projected-cube grid.">
+          <img src="explainer/tiling-triangular.jpg" width="900" height="900" loading="lazy" alt="A sphere maze built on triangular cells.">
+          <img src="explainer/tiling-hexagonal.jpg" width="900" height="900" loading="lazy" alt="A sphere maze built on hexagonal cells, with zigzag walls.">
+          <img src="explainer/tiling-octagonal.jpg" width="900" height="900" loading="lazy" alt="A sphere maze built on octagons and diamonds.">
+          <img src="explainer/tiling-masonry.jpg" width="900" height="900" loading="lazy" alt="A sphere maze of long wall courses like bricks.">
+          <img src="explainer/tiling-voronoi.jpg" width="900" height="900" loading="lazy" alt="A sphere maze built on irregular Voronoi cells.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 13, a sphere with each tiling and a backtracker maze, hint thread off; density raised for triangular, octagonal, masonry and Voronoi so their cells read.</p>
+      </div>
+      <div class="media" data-swap>
+        <div class="seg seg-wide seg-2" role="group" aria-label="Maze">
+          <button type="button" aria-pressed="true" data-cap="Backtracker: a depth-first walk that likes to go straight, so long sweeping corridors.">Backtracker</button>
+          <button type="button" aria-pressed="false" data-cap="Kruskal: walls opened at random wherever they join two regions, so many short forks and dead ends.">Kruskal</button>
+          <button type="button" aria-pressed="false" data-cap="Braided: a backtracker with most dead ends opened again, so the maze has loops.">Braided</button>
+          <button type="button" aria-pressed="false" data-cap="Rings: cheap to carve along latitude and dear across it, so lanes joined by a few gates.">Rings</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/carver-backtracker.jpg" width="900" height="900" loading="lazy" alt="A sphere maze of long winding corridors.">
+          <img src="explainer/carver-kruskal.jpg" width="900" height="900" loading="lazy" alt="A sphere maze of short branching passages.">
+          <img src="explainer/carver-braided.jpg" width="900" height="900" loading="lazy" alt="A sphere maze with loops and few dead ends.">
+          <img src="explainer/carver-rings.jpg" width="900" height="900" loading="lazy" alt="A sphere maze of parallel latitude lanes.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 13, the same sphere, polyhedral cells at density 0.6, with each of the four maze rules; each is a different maze.</p>
+      </div>
+    </div>
+    <div class="col prose">
+      <p>The start and goal sit at the two ends of the longest route: a breadth-first search from a random cell finds the farthest cell, the goal, and a second search from the goal finds the cell farthest from it, the start. That second search also gives every cell its next step toward the goal, which the steering uses. The route through the doors is smoothed into a spline that keeps clear of the walls, and inlaid as a golden thread (H).</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>The four rules, on a grid that wraps</h3>
+        <div class="controls">
+          <label>Maze <select id="mAlg"><option value="backtracker">backtracker</option><option value="kruskal">kruskal</option><option value="braided">braided</option><option value="rings">rings</option></select></label>
+          <label><input id="mSol" type="checkbox" checked> Route</label>
+          <button id="mNew" type="button" class="ghost">New maze</button>
+        </div>
+      </div>
+      <canvas id="mazeCanvas" aria-label="A grid maze whose left and right edges and top and bottom edges join, like the surface of a torus. Walls are drawn as thick strokes. A dish marks the start, a cup the goal, and a golden line traces the route between them."></canvas>
+      <div class="readout" id="mOut"></div>
+      <p class="fig-cap">The day's four rules on square cells. The grid wraps both ways, as a torus does, so like the real surfaces it has no border; Rings carves cheaply along the rows and dearly across them, as the day does along latitude or along a tube. Start and goal come from the double breadth-first search.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Walls, and a marble that fits · <b>13/maze.js</b></div>
+      <h2>Sized to the narrowest door that matters</h2>
+      <p>The closed edges become walls, extruded along a turned profile: a foot sunk below the floor, a cove, a flank, a bevel and a crown, with mitred corners and rounded posts at wall ends. The floor is the surface's own mesh, with a dish pressed in at the start and a cup turned at the goal, and every vertex knows its distance to the nearest wall, which the finishes use. For the physics, each wall piece is a capsule (a segment with a radius), and a 3D grid over the piece lists the capsules in each of its boxes.</p>
+      <p>No one marble suits every maze: a fine Voronoi tiling has narrow doors, a coarse grid on a sphere has wide halls. So the radius is solved for each maze. Every door's half-span is measured along a path from one cell's centre through it to the next, at the height of the marble's centre, where a curved floor makes the gap narrower or wider than at the foot. The narrowest door overall would be too strict, since one pinched corner would shrink the marble everywhere. Instead the doors are joined from widest to narrowest, as in Kruskal's algorithm, until 90% of the larger cells are connected, and the width at which that happens sets the walls' thickness and the marble's size, though never below 0.6 of the width that already joins 70%, so one pinched door can't shrink it far. Doors narrower than the marble are left out of the route, and the start and goal are placed within the largest region whose doors it fits.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Widest first, until 90% are joined</h3>
+        <div class="controls">
+          <label>Narrow doors <input id="wN" type="range" min="0" max="0.1" step="0.005" value="0.03"><output id="wNo">3%</output></label>
+          <button id="wNew" type="button" class="ghost">New widths</button>
+        </div>
+      </div>
+      <canvas id="widthCanvas" aria-label="A wrapping grid maze drawn as its corridors, each passage between two cells drawn as a band as wide as the door. The door that sets the bottleneck is marked, the doors too narrow for the marble are drawn faint, and a marble of the solved radius sits in one cell."></canvas>
+      <div class="readout" id="wOut"></div>
+      <p class="fig-cap">Door widths here are made up, most wide and a few pinched; in the day each is measured from cell to cell at the height of the marble's centre. A pinched door shrinks the marble only when the cells beyond it are more than a tenth of the maze, and even then only down to the 70% floor (the readout says raised when it holds); otherwise the marble keeps its size and the door stays out of the route.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The marble and the steering · <b>13/physics.js</b> · <b>13/main.js</b></div>
+      <h2>Gravity turns, the marble doesn't</h2>
+      <p>The marble lives in the piece's own frame: a point on the surface, the normal there, and a velocity along it. Turning the piece doesn't move the marble in that frame, the way a ball in a channel turns with the board. What turns is gravity, rotated into the piece's frame each frame, plus a scaled-down share of the centrifugal and Euler forces of a turning frame, so a flick of the wrist throws the marble.</p>
+      <p>Each frame is split into substeps short enough that the marble moves about a quarter of its radius in each. A substep keeps only the part of gravity along the floor and applies 5/7 of it, the rate at which a solid sphere rolls without slipping, then moves the marble and projects it back onto the surface. Nothing ever pulls it off the floor, since the part of gravity along the normal is dropped; the projection only corrects the drift a straight step makes on a curve. That is why it runs round the underside as easily as over the top. Walls push it out and stop the part of its speed that goes into them; a fast hit bounces with the finish's restitution (wood the softest, metal the liveliest) and a slow one rubs along the wall.</p>
+      <h3>The smallest turn that slopes the floor</h3>
+      <p>Two seconds after your last drag, the piece starts steering itself. It chases a point a few marble radii ahead along the smoothed route, which never cuts through a wall the way a straight line to the next door would. Looking two or three doors ahead, it scores what is coming (a sharp turn, a fork, a door barely wider than the marble, the goal) and wants the marble slower and the floor flatter the more of these lie ahead. If the marble stalls, it is steered back to the middle of its cell to try again.</p>
+      <p>From that comes the floor normal it wants: straight up, tipped toward the aim by about 11° when cruising. The piece turns by the smallest rotation that takes the marble's floor onto that one, so it never wastes a spin about the vertical, and its turning speed and acceleration are capped so it never jerks. The Solver setting picks the pace: Steady, the default, tips the floor gently and turns slowly; Optimal tips it further and turns much faster.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>A slice of the piece, steered</h3>
+        <div class="controls">
+          <label>Drive <select id="rMode"><option value="steady" selected>auto: steady</option><option value="optimal">auto: optimal</option><option value="hand">by hand</option></select></label>
+          <label>Turn <input id="rAng" type="range" min="-180" max="180" step="1" value="0" disabled><output id="rAngO">0°</output></label>
+          <button id="rReset" type="button" class="ghost">Back to start</button>
+        </div>
+      </div>
+      <canvas id="rollCanvas" aria-label="A disc, the cross-section of a sphere, with a marble rolling on its rim, a start dish, a goal cup and a wall post. An arrow shows gravity at the marble and its part along the floor. In auto mode the disc turns so the floor under the marble slopes gently toward the goal; by hand, a slider turns it, and the marble rolls round to the bottom of the disc and stays there, held to the surface."></canvas>
+      <div class="readout" id="rOut"></div>
+      <p class="fig-cap">The day's substep (5/7 of the gravity along the floor, rolling friction, the projection back onto the surface, a wood bounce off the post) and the two auto profiles' slope and speed settings, on a circle. The aim here is always onward round the circle toward the cup. By hand, the marble settles at the lowest point: underneath, upside down, held by the projection.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Keeping the marble in view · <b>13/view.js</b> · <b>13/main.js</b> · <b>13/materials.js</b></div>
+      <h2>A camera that glides, a rim that shows through</h2>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg seg-wide" role="group" aria-label="View">
+          <button type="button" aria-pressed="true" data-cap="The follow camera, raised high over the marble and turned to its direction of travel.">Follow 1</button>
+          <button type="button" aria-pressed="false" data-cap="A few seconds on, turned with the corridor.">Follow 2</button>
+          <button type="button" aria-pressed="false" data-cap="Over the curve of the sphere, the golden hint thread showing the way.">Follow 3</button>
+          <button type="button" aria-pressed="false" data-cap="The marble straight behind the sphere, showing through it as a faint disc.">Rim</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/follow-1.jpg" width="900" height="900" loading="lazy" alt="A close, high view over the steel marble in a wooden corridor, the hint thread curling beside it.">
+          <img src="explainer/follow-2.jpg" width="900" height="900" loading="lazy" alt="A close view of the marble rolling along a curved corridor.">
+          <img src="explainer/follow-3.jpg" width="900" height="900" loading="lazy" alt="The marble on the curve of the sphere beside the golden hint thread.">
+          <img src="explainer/rim.jpg" width="900" height="900" loading="lazy" alt="A close view of a sphere with a faint glowing disc where the hidden marble is.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 13, a sphere steered by the steady solver, paused along the way, with the follow height raised to 1.1 so more of the maze shows; the rim view is turned and zoomed by hand.</p>
+      </div>
+      <div class="prose">
+        <h3>Three ways to keep it in sight</h3>
+        <p>A closed piece hides half of itself, and the steering only cares about slope, so it can take the marble round the back. When a piece arrives, it is turned so the start faces the camera. While the Steady solver steers, and you haven't orbited or zoomed for three seconds, the camera checks whether it can see the marble: the marble's normal must face it, and points along the line between them must all lie outside the shape. Once the marble has been hidden for a quarter of a second, the camera looks for the nearest clear view in three rings of directions round the marble's normal, and glides round its orbit to it, easing in and out so it never starts with a jolt.</p>
+        <p>Wherever the piece still covers the marble, it shows through: a sphere a little larger than the marble is drawn last with the depth test reversed, so it appears only where something is in front of it; being larger, it is never hidden behind the marble itself. Its glow brightens toward its edge, so it reads as a faint warm disc.</p>
+        <p>Or press C for the follow camera, behind and above the marble, along its direction of travel, with the floor kept level. On the ring shapes it ducks lower when the far side of the ring would come between it and the marble.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Finishes · <b>13/materials.js</b> · <b>13/noise.js</b> · <b>modules/pipeline/</b></div>
+      <h2>Twelve materials from one noise volume</h2>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg seg-wide" role="group" aria-label="Finish">
+          <button type="button" aria-pressed="false" data-cap="Walnut floors between pale wood walls, brass fittings and a steel marble.">Walnut</button>
+          <button type="button" aria-pressed="false" data-cap="Boxwood, with rosewood walls and a heat-blued steel marble.">Boxwood</button>
+          <button type="button" aria-pressed="false" data-cap="Black enamel with gold walls and a banded agate marble.">Enamel</button>
+          <button type="button" aria-pressed="false" data-cap="Travertine, banded stone with pale stone walls and an obsidian marble.">Travertine</button>
+          <button type="button" aria-pressed="false" data-cap="Bronze with blotches of verdigris crust across the floors.">Verdigris</button>
+          <button type="button" aria-pressed="false" data-cap="Porcelain with cobalt-edged walls.">Porcelain</button>
+          <button type="button" aria-pressed="false" data-cap="Damascus steel, its folded pattern from the warped noise.">Damascus</button>
+          <button type="button" aria-pressed="false" data-cap="Jade, translucent green under a clear coat, with gilt cups.">Jade</button>
+          <button type="button" aria-pressed="false" data-cap="Terracotta floors between basalt walls.">Terracotta</button>
+          <button type="button" aria-pressed="false" data-cap="Lapis lazuli with alabaster walls.">Lapis</button>
+          <button type="button" aria-pressed="true" data-cap="Carbon fibre with titanium walls and a ruby marble.">Carbon</button>
+          <button type="button" aria-pressed="false" data-cap="Yakisugi, charred wood, with copper walls.">Yakisugi</button>
+        </div>
+        <div class="stack">
+          <img src="explainer/finish-walnut-brass.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in walnut with pale wood walls.">
+          <img src="explainer/finish-boxwood.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in pale boxwood with dark red walls.">
+          <img src="explainer/finish-black-enamel.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in glossy black enamel with gold walls.">
+          <img src="explainer/finish-travertine.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in pale banded travertine.">
+          <img src="explainer/finish-verdigris-bronze.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in bronze with patches of green verdigris.">
+          <img src="explainer/finish-porcelain-cobalt.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in white porcelain with blue-edged walls.">
+          <img src="explainer/finish-damascus-gold.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in patterned Damascus steel.">
+          <img src="explainer/finish-jade-gilt.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in green jade with pale walls.">
+          <img src="explainer/finish-terracotta-basalt.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in terracotta with dark basalt walls.">
+          <img src="explainer/finish-lapis-alabaster.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in blue lapis with white walls.">
+          <img class="on" src="explainer/finish-carbon-titanium.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in woven carbon fibre with titanium walls.">
+          <img src="explainer/finish-yakisugi-copper.jpg" width="900" height="900" loading="lazy" alt="An icosahedron maze in charred black wood with copper walls.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 13, the icosahedron in each of the twelve finishes, hint thread on, each on its own backdrop and exposure.</p>
+      </div>
+      <div class="prose">
+        <h3>A floor, walls, cups and a marble</h3>
+        <p>Each finish pairs a floor, walls, the cups' metal and a marble: walnut and brass, boxwood, black enamel, travertine, verdigris bronze, porcelain and cobalt, Damascus and gold, jade and gilt, terracotta and basalt, lapis and alabaster, carbon and titanium, yakisugi and copper. All twelve are branches of three shared shaders chosen by an id, so changing finish never compiles anything, and a finish picked in the panel glides in on the same piece rather than switching. Each also brings its backdrop, its exposure and its sound: wood, stone or metal.</p>
+        <p>Wood rings, stone veins, crazing and patina all read from one tileable 3D noise texture of warped fractal noise and Worley cells, baked in a worker while the page loads.</p>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>Under the glaze</b><span>Enamel, porcelain glaze, jade, lapis, alabaster and carbon fibre under its epoxy look up their pattern a little below the surface, along the view ray refracted into it, so the pattern shifts with the view as it does under a real clear coat.</span></div>
+      <div class="fact"><b>Bumps without a map</b><span>Relief is a smooth height turned into a normal from its screen-space derivatives. How much the normal varies across the pixel is added to the roughness, so fine relief doesn't sparkle.</span></div>
+      <div class="fact"><b>Coves and wear</b><span>The floor's distance to the nearest wall darkens and roughens a cove along every wall, and polishes the middle of the corridors where a marble would run.</span></div>
+    </div>
+    <div class="col prose">
+      <h3>Mirrored walls, two ways</h3>
+      <p>On polished floors the walls and the marble should be mirrored. On the high tier (desktops by default) the floor uses the pipeline's screen-space reflections: each glossy pixel follows its reflection ray across the half-resolution depth buffer, and where the ray hits something it takes last frame's colour there, blurred by the floor's roughness. Where the ray leaves the screen or finds nothing, the studio's own reflection stays. Phones get no floor reflections.</p>
+      <p>The floor also has its own trace, through the pipeline's opt-in <span class="mono">traceReflection</span> hook, used instead when Screen-space reflections is turned off in the panel. It sees what screen space can't, such as the back of a wall or a wall hidden behind another. The marble is hit exactly, as a sphere. Each wall piece is a box whose height follows the walls as they sink and rise, listed in a grid so most rays need one lookup, and a bounding sphere rejects most boxes with a single read. The box test is widened by a cone that grows with distance and roughness, so rough floors get soft reflections. Its hard-edged boxes leave angular patches on the glossiest floors.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>The floor's own trace, from the side</h3>
+        <div class="controls">
+          <label>Pixel <input id="fX" type="range" min="0" max="1" step="0.005" value="0.3"><output id="fXo">0.30</output></label>
+          <label>Roughness <input id="fR" type="range" min="0" max="0.6" step="0.01" value="0.18"><output id="fRo">0.18</output></label>
+          <label>Reach <input id="fH" type="range" min="0.5" max="8" step="0.1" value="1.5"><output id="fHo">1.5</output></label>
+        </div>
+      </div>
+      <canvas id="reflCanvas" aria-label="A side view of a floor with several wall boxes and a marble standing on it. A view ray from the upper left meets the floor at a pixel and reflects upward. The reflected ray is drawn with its blur cone widening along it. Walls the bounding-sphere test rejects have grey dashed circles; walls tested as boxes are outlined with their widened box, and the hit is marked."></canvas>
+      <div class="readout" id="fOut"></div>
+      <p class="fig-cap">The floor's own trace in 2D, in wall heights: the ray's span, the sphere rejection, the box test widened by the blur cone, and the soft hit fading with reach. In the day only the walls listed in the grid cells along the ray are tested at all.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Building and changing · <b>13/build-job.js</b> · <b>13/main.js</b></div>
+      <h2>Built aside, slid in</h2>
+      <p>A labyrinth takes from a few tens of milliseconds to well over a second to build, depending on the tiling, so it is built in a worker, seeded from the seed and the maze settings, so a seed always gives the same maze and changing Walls redraws it rather than carving a new one. A result for settings no longer wanted is dropped, so a quick run of changes never shows a stale maze. Panel changes that keep the shape just sink the walls, wait for the worker and raise the new ones.</p>
+      <p>A new labyrinth uses the Transition setting. Slide, the default, asks for the build at once and sends the piece off to the side with its walls up and the marble still rolling; the next one, built meanwhile, comes in from the other side in its own finish, start toward the camera. Grow keeps a strict order: the walls sink in a wave, the piece shrinks away, and only then is the build asked for, so it shows as a pause before the new piece grows in and raises its walls from the goal outward. Either way each piece only ever shows its own finish, while the backdrop blends toward the next.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Slide and grow, against the worker</h3>
+        <div class="controls">
+          <label>Transition <select id="tMode"><option value="slide" selected>slide</option><option value="grow">grow</option></select></label>
+          <label>Build time <input id="tB" type="range" min="0.05" max="1.6" step="0.05" value="0.6"><output id="tBo">0.60 s</output></label>
+          <button id="tGo" type="button">Change</button>
+        </div>
+      </div>
+      <canvas id="transCanvas" aria-label="Above, a stage with a round labyrinth piece seen from above in one finish's colours, its marble rolling. On Change, in slide mode, it slides off to the left while the next piece, in another finish, slides in from the right; in grow mode, its walls sink, it shrinks to nothing, and the new piece grows and raises its walls. The stage's background blends between the finishes. Below, a timeline shows each phase and when the worker's build is ready."></canvas>
+      <div class="readout" id="tOut"></div>
+      <p class="fig-cap">The day's phase timings and easings, with the finishes' base colours. Slide asks for the build when it starts, so a build shorter than the 0.75 s exit costs nothing; grow asks for it only once the old piece is gone, so the build shows as a gap.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Sound · <b>13/sound.js</b></div>
+      <h2>Wood, stone and metal</h2>
+      <p>Foley cut from CC0 recordings follows the physics. A rolling loop for the finish's material rises in pitch and brightens with the marble's speed, and is muffled when the marble is on the far side of the piece. Wall hits play knocks scaled by the impact, a rub loop follows the marble sliding along a wall, and the marble's own sounds (rolling, rubbing, knocks, the goal) are panned by where it is on screen.</p>
+      <p>A latch sounds as the marble drops into the start dish when the walls rise (and on B), a chime at the goal, a swoosh on fast spins and as a piece leaves or arrives, and mechanical shifts as the walls sink and rise. Under it all runs an ambient soundtrack; with the Grow transition it dips under a closing low-pass as the old labyrinth leaves and comes back as the new one raises its walls.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>The piece's foley</h3>
+        <div class="seg" role="group" aria-label="Material" id="soundKind"><button type="button" aria-pressed="true" data-k="wood">Wood</button><button type="button" aria-pressed="false" data-k="stone">Stone</button><button type="button" aria-pressed="false" data-k="metal">Metal</button></div>
+      </div>
+      <div class="pads" id="soundPads">
+        <button type="button" class="ghost" data-kind="soft">Soft knock</button>
+        <button type="button" class="ghost" data-kind="hard">Hard knock</button>
+        <button type="button" class="ghost" data-kind="roll">Roll by</button>
+        <button type="button" class="ghost" data-kind="rub">Rub a wall</button>
+        <button type="button" class="ghost" data-kind="start">Start latch</button>
+        <button type="button" class="ghost" data-kind="goal">Goal</button>
+        <button type="button" class="ghost" data-kind="swoosh">Fast spin</button>
+        <button type="button" class="ghost" data-kind="sink">Walls sink</button>
+        <button type="button" class="ghost" data-kind="rise">Walls rise</button>
+      </div>
+      <p class="fig-cap">The day's samples through its own mappings: knocks at a slow and a fast impact, and the rolling and rubbing loops driven by a speed that rises and falls, with pitch and brightness following it. The latch, goal chime, swoosh and the staggered wave of shifts as the walls sink or rise play as the day triggers them; rubbing and shifts are a little louder here, since they play alone. Material picks the knocks and the rolling loop.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Using it</div>
+      <h2>Controls</h2>
+    </div>
+    <ul class="keys col">
+      <li><b>Drag</b>, or <b>WASD</b> / arrows, to turn the piece; let go and it coasts. <b>Shift</b>-drag or right-drag orbits the camera (while paused, a plain drag does); scroll or pinch to zoom.</li>
+      <li><b>Shape</b>, <b>Cells</b>, <b>Maze</b> and <b>Density</b> set the labyrinth; <b>Walls</b> picks the wall style, <b>Fit size</b> scales every piece to the same outer radius.</li>
+      <li><b>Finish</b> sets the look. On high quality, <b>Screen-space reflections</b> (on by default) mirrors the walls in the floor; turned off, the floor's own trace does, switched by <b>Floor reflections</b> and tuned by <b>Reflections</b> and <b>Reflection reach</b>.</li>
+      <li><b>Auto tilt</b> and <b>Solver</b> (steady, original, optimal) steer the piece when left alone; <b>Gravity</b> scales the pull.</li>
+      <li><b>R</b> makes a new labyrinth, by the <b>Transition</b> setting. <b>Auto change</b> makes one every 25&nbsp;s, and about a second after a solve.</li>
+      <li><b>B</b> returns the marble to the start, <b>C</b> toggles the follow camera (<b>Follow height</b> sets how high it rides), <b>H</b> the hint thread, <b>M</b> the sound; <b>Music</b> sets the soundtrack's level.</li>
+      <li><b>Space</b> pauses, <b>F</b> goes fullscreen, <b>Tab</b> hides the panel, <b>P</b> saves a screenshot (<b>Shift+P</b> at 2×).</li>
+    </ul>
+  </section>
+
+  <footer class="col">
+    <div class="meta"><span><b>three.js</b> r187</span><span>WebGL2</span><span>Web Worker</span><span>CC0 foley</span><span>started in <b>Antigravity</b> with Gemini 4 Carbon, finished in <b>Claude Code</b> with Opus 5.5</span><span>music by <b>Lyria 3.5</b></span></div>
+    Day 13 of <a href="../">Codevember 2026</a> by Jaume Sanchez Elias. Source in <span class="mono">13/</span> of the <a href="https://github.com/spite/codevember-2026/tree/main/13">codevember-2026 repository</a>; how the pieces and studio are lit and rendered is in the <a href="../modules/pipeline/explainer.html">pipeline explainer</a>. Foley is cut from CC0 recordings on freesound.org, credited in the day's README.
+  </footer>
+</main>
+
+<script>
+(() => {
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const font = (px, w = 400) => `${w} ${px}px ${css("--mono") || "monospace"}`;
+  const deg = (r) => Math.round((r * 180) / Math.PI);
+  function mulberry(a) {
+    return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  // A canvas sized to its CSS width at the device pixel ratio; draw() gets (ctx, width, height) in CSS pixels.
+  function setup(canvas, aspect, draw) {
+    const ctx = canvas.getContext("2d");
+    let lastW = -1, W = 0, H = 0;
+    const fit = (force) => {
+      if (force !== true && canvas.clientWidth === lastW) return;
+      lastW = canvas.clientWidth;
+      W = canvas.clientWidth || 600; H = Math.round(typeof aspect === "function" ? aspect(W) : W * aspect);
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(ctx, W, H);
+    };
+    new ResizeObserver(() => requestAnimationFrame(fit)).observe(canvas);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => fit(true));
+    new MutationObserver(() => fit(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return { redraw: () => fit(true), paint: () => { if (W) draw(ctx, W, H); }, size: () => [W, H] };
+  }
+  // Runs step(dt) while the canvas is on screen.
+  function animate(canvas, step) {
+    let on = false, last = 0;
+    new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) { last = performance.now(); requestAnimationFrame(loop); } }).observe(canvas);
+    function loop(now) {
+      if (!on) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      step(dt);
+      requestAnimationFrame(loop);
+    }
+  }
+
+  /* ---------- Surfaces: closest point on a core, out by a radius ---------- */
+  {
+    const canvas = $("projCanvas");
+    const regular = (n, rad, rot) => Array.from({ length: n }, (_, i) => { const a = rot + (i / n) * Math.PI * 2; return [Math.cos(a) * rad, Math.sin(a) * rad]; });
+    const SHAPES = {
+      sphere: { kind: "points", pts: [[0, 0]], r: 0.82 },
+      cube: { kind: "poly", pts: [[-0.54, -0.54], [0.54, -0.54], [0.54, 0.54], [-0.54, 0.54]], r: 0.24 },
+      poly: { kind: "poly", pts: regular(5, 0.78, Math.PI / 2), r: 0.18 },
+      capsule: { kind: "segment", pts: [[0, -0.36], [0, 0.36]], r: 0.58 },
+      torus: { kind: "points", pts: [[-0.72, 0], [0.72, 0]], r: 0.35 },
+    };
+    const closestOnSegment = (p, a, b) => {
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const t = clamp(((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / (ex * ex + ey * ey), 0, 1);
+      return [a[0] + ex * t, a[1] + ey * t];
+    };
+    // Returns [point, normal, region].
+    function project(s, p) {
+      if (s.kind === "poly") {
+        const n = s.pts.length;
+        let best = -Infinity, bi = 0, inside = true;
+        for (let i = 0; i < n; i++) {
+          const a = s.pts[i], b = s.pts[(i + 1) % n];
+          let nx = b[1] - a[1], ny = -(b[0] - a[0]); const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+          const d = (p[0] - a[0]) * nx + (p[1] - a[1]) * ny;
+          if (d > 0) inside = false;
+          if (d > best) { best = d; bi = i; }
+        }
+        if (inside) {
+          const a = s.pts[bi], b = s.pts[(bi + 1) % n];
+          let nx = b[1] - a[1], ny = -(b[0] - a[0]); const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+          const k = best - s.r;
+          return [[p[0] - nx * k, p[1] - ny * k], [nx, ny], "inside the core: nearest face"];
+        }
+        let q = null, dq = Infinity, onEdge = false;
+        for (let i = 0; i < n; i++) {
+          const a = s.pts[i], b = s.pts[(i + 1) % n], c = closestOnSegment(p, a, b);
+          const d = Math.hypot(p[0] - c[0], p[1] - c[1]);
+          if (d < dq) { dq = d; q = c; onEdge = Math.hypot(c[0] - a[0], c[1] - a[1]) > 1e-6 && Math.hypot(c[0] - b[0], c[1] - b[1]) > 1e-6; }
+        }
+        const nx = (p[0] - q[0]) / dq, ny = (p[1] - q[1]) / dq;
+        return [[q[0] + nx * s.r, q[1] + ny * s.r], [nx, ny], onEdge ? "beyond a face" : "rounded corner"];
+      }
+      let q;
+      if (s.kind === "segment") q = closestOnSegment(p, s.pts[0], s.pts[1]);
+      else { q = s.pts[0]; for (const c of s.pts) if (Math.hypot(p[0] - c[0], p[1] - c[1]) < Math.hypot(p[0] - q[0], p[1] - q[1])) q = c; }
+      let dx = p[0] - q[0], dy = p[1] - q[1]; const l = Math.hypot(dx, dy);
+      if (l < 1e-9) { dx = 0; dy = 1; } else { dx /= l; dy /= l; }
+      return [[q[0] + dx * s.r, q[1] + dy * s.r], [dx, dy], s.kind === "segment" ? "nearest point on the segment" : "nearest core point"];
+    }
+    let probe = [0.95, 0.62];
+    const view = setup(canvas, (W) => Math.min(380, W * 0.52), (ctx, W, H) => {
+      const s = SHAPES[$("pShape").value];
+      const sc = H / 2.5, cx = W / 2, cy = H / 2;
+      const X = (x) => cx + x * sc, Y = (y) => cy - y * sc;
+      ctx.clearRect(0, 0, W, H);
+      // The surface is the core stroked with a round pen as wide as the rounding diameter.
+      const corePath = () => {
+        ctx.beginPath();
+        if (s.kind === "poly") { s.pts.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])))); ctx.closePath(); }
+        else if (s.kind === "segment") { ctx.moveTo(X(s.pts[0][0]), Y(s.pts[0][1])); ctx.lineTo(X(s.pts[1][0]), Y(s.pts[1][1])); }
+        else for (const p of s.pts) { ctx.moveTo(X(p[0]) + 0.01, Y(p[1])); ctx.lineTo(X(p[0]), Y(p[1])); }
+      };
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      corePath(); ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2 * s.r * sc + 3; ctx.stroke();
+      if (s.kind === "poly") { ctx.fillStyle = css("--floor"); ctx.fill(); }
+      corePath(); ctx.strokeStyle = css("--floor"); ctx.lineWidth = 2 * s.r * sc; ctx.stroke();
+      ctx.setLineDash([4, 4]); corePath(); ctx.strokeStyle = css("--stage-ink"); ctx.lineWidth = 1;
+      if (s.kind === "points") for (const p of s.pts) { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 3, 0, Math.PI * 2); ctx.stroke(); }
+      else ctx.stroke();
+      ctx.setLineDash([]);
+      if ($("pField").checked) {
+        const step = 0.2, xr = (W / 2) / sc, yr = (H / 2) / sc, lines = new Path2D(), dots = new Path2D();
+        ctx.lineWidth = 1;
+        for (let y = -Math.floor(yr / step) * step; y <= yr; y += step) {
+          for (let x = -Math.floor(xr / step) * step; x <= xr; x += step) {
+            const [q] = project(s, [x, y]);
+            lines.moveTo(X(x), Y(y)); lines.lineTo(X(q[0]), Y(q[1]));
+            dots.moveTo(X(q[0]) + 1.6, Y(q[1])); dots.arc(X(q[0]), Y(q[1]), 1.6, 0, Math.PI * 2);
+          }
+        }
+        ctx.strokeStyle = css("--stage-ink"); ctx.globalAlpha = 0.55; ctx.stroke(lines);
+        ctx.globalAlpha = 1; ctx.fillStyle = css("--accent2"); ctx.fill(dots);
+      }
+      const [q, n, region] = project(s, probe);
+      ctx.strokeStyle = css("--accent"); ctx.fillStyle = css("--accent"); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(X(probe[0]), Y(probe[1])); ctx.lineTo(X(q[0]), Y(q[1])); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X(probe[0]), Y(probe[1]), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 4, 0, Math.PI * 2); ctx.fill();
+      const nl = 0.3;
+      ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(X(q[0]), Y(q[1])); ctx.lineTo(X(q[0] + n[0] * nl), Y(q[1] + n[1] * nl)); ctx.stroke();
+      ctx.fillStyle = css("--muted"); ctx.font = font(11);
+      ctx.fillText("p", X(probe[0]) + 7, Y(probe[1]) - 6);
+      ctx.fillText("n", X(q[0] + n[0] * nl) + 4, Y(q[1] + n[1] * nl));
+      const d = Math.hypot(probe[0] - q[0], probe[1] - q[1]);
+      $("pOut").innerHTML = `<span>region <b>${region}</b></span><span>distance <b>${d.toFixed(3)}</b></span><span>rounding radius <b>${s.r.toFixed(2)}</b></span>`;
+    });
+    const move = (e) => {
+      const r = canvas.getBoundingClientRect(), [W, H] = view.size(), sc = H / 2.5;
+      probe = [(e.clientX - r.left - W / 2) / sc, -(e.clientY - r.top - H / 2) / sc];
+      view.paint();
+    };
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerdown", move);
+    $("pShape").addEventListener("change", view.redraw);
+    $("pField").addEventListener("change", view.redraw);
+    view.redraw();
+  }
+
+  /* ---------- Mazes on a wrapping grid ---------- */
+  // Cells i + j * nx; edge 2 * cell is to the right, 2 * cell + 1 is below; both wrap.
+  function makeGrid(nx, ny) {
+    const N = nx * ny, adj = Array.from({ length: N }, () => []);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const c = i + j * nx, r = ((i + 1) % nx) + j * nx, d = i + ((j + 1) % ny) * nx;
+      adj[c].push({ nb: r, e: 2 * c, dir: [1, 0] }); adj[r].push({ nb: c, e: 2 * c, dir: [-1, 0] });
+      adj[c].push({ nb: d, e: 2 * c + 1, dir: [0, 1] }); adj[d].push({ nb: c, e: 2 * c + 1, dir: [0, -1] });
+    }
+    return { nx, ny, N, adj };
+  }
+  function carve(g, alg, rnd) {
+    const open = new Set(), { N, adj } = g;
+    if (alg === "kruskal") {
+      const parent = Int32Array.from({ length: N }, (_, i) => i);
+      const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+      const edges = [];
+      for (let c = 0; c < N; c++) for (const a of adj[c]) if (a.e >> 1 === c) edges.push({ a: c, b: a.nb, e: a.e, w: rnd() });
+      edges.sort((x, y) => x.w - y.w);
+      for (const e of edges) { const ra = find(e.a), rb = find(e.b); if (ra !== rb) { parent[rb] = ra; open.add(e.e); } }
+    } else if (alg === "rings") {
+      const scalar = (c) => (Math.floor(c / g.nx) / g.ny) * Math.PI * 2;
+      const seen = new Uint8Array(N), frontier = [];
+      const add = (c) => { for (const a of adj[c]) if (!seen[a.nb]) { let d = Math.abs(scalar(c) - scalar(a.nb)); if (d > Math.PI) d = Math.PI * 2 - d; frontier.push({ to: a.nb, e: a.e, cost: d * 8.5 + rnd() * 0.35 }); } };
+      const s0 = Math.floor(rnd() * N); seen[s0] = 1; add(s0);
+      while (frontier.length) {
+        let bi = 0; for (let i = 1; i < frontier.length; i++) if (frontier[i].cost < frontier[bi].cost) bi = i;
+        const f = frontier[bi]; frontier[bi] = frontier[frontier.length - 1]; frontier.pop();
+        if (seen[f.to]) continue;
+        seen[f.to] = 1; open.add(f.e); add(f.to);
+      }
+    } else {
+      const seen = new Uint8Array(N), s0 = Math.floor(rnd() * N);
+      seen[s0] = 1;
+      const stack = [{ c: s0, dir: [0, 0] }];
+      while (stack.length) {
+        const top = stack[stack.length - 1];
+        let best = null;
+        for (const a of adj[top.c]) {
+          if (seen[a.nb]) continue;
+          const score = rnd() + 0.38 * (a.dir[0] * top.dir[0] + a.dir[1] * top.dir[1]);
+          if (!best || score > best.score) best = { a, score };
+        }
+        if (!best) { stack.pop(); continue; }
+        seen[best.a.nb] = 1; open.add(best.a.e); stack.push({ c: best.a.nb, dir: best.a.dir });
+      }
+      if (alg === "braided") {
+        const degree = new Int32Array(N);
+        for (let c = 0; c < N; c++) for (const a of adj[c]) if (open.has(a.e)) degree[c]++;
+        const dead = [];
+        for (let c = 0; c < N; c++) if (degree[c] === 1) dead.push(c);
+        for (let i = dead.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [dead[i], dead[j]] = [dead[j], dead[i]]; }
+        for (const c of dead) {
+          if (degree[c] > 1 || rnd() < 0.12) continue;
+          let best = null, bs = -1;
+          for (const a of adj[c]) { if (open.has(a.e)) continue; const s = (degree[a.nb] === 1 ? 2 : 1) + rnd() * 0.5; if (s > bs) { bs = s; best = a; } }
+          if (best) { open.add(best.e); degree[c]++; degree[best.nb]++; }
+        }
+      }
+    }
+    return open;
+  }
+  function bfs(g, open, src, ok = () => true) {
+    const dist = new Int32Array(g.N).fill(-1), parent = new Int32Array(g.N).fill(-1), q = [src];
+    dist[src] = 0;
+    let far = src;
+    for (let h = 0; h < q.length; h++) {
+      const u = q[h];
+      if (dist[u] > dist[far]) far = u;
+      for (const a of g.adj[u]) if (ok(a.e) && open.has(a.e) && dist[a.nb] < 0) { dist[a.nb] = dist[u] + 1; parent[a.nb] = u; q.push(a.nb); }
+    }
+    return { dist, parent, far };
+  }
+  function drawWalls(ctx, g, open, cs, ox, oy, color, width) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
+      const c = i + j * g.nx;
+      if (!open.has(2 * c)) {
+        for (const x of i === g.nx - 1 ? [g.nx, 0] : [i + 1]) { ctx.moveTo(ox + x * cs, oy + j * cs); ctx.lineTo(ox + x * cs, oy + (j + 1) * cs); }
+      }
+      if (!open.has(2 * c + 1)) {
+        for (const y of j === g.ny - 1 ? [g.ny, 0] : [j + 1]) { ctx.moveTo(ox + i * cs, oy + y * cs); ctx.lineTo(ox + (i + 1) * cs, oy + y * cs); }
+      }
+    }
+    ctx.stroke();
+  }
+  // Polyline through cell centres that breaks where it wraps.
+  function drawRoute(ctx, g, cells, cs, ox, oy) {
+    ctx.beginPath();
+    let prev = null;
+    for (const c of cells) {
+      const i = c % g.nx, j = Math.floor(c / g.nx), x = ox + (i + 0.5) * cs, y = oy + (j + 0.5) * cs;
+      if (prev && Math.abs(prev[0] - i) <= 1 && Math.abs(prev[1] - j) <= 1) ctx.lineTo(x, y);
+      else if (prev) {
+        const di = i - prev[0], dj = j - prev[1], sx = di ? -Math.sign(di) : 0, sy = dj ? -Math.sign(dj) : 0;
+        ctx.lineTo(ox + (prev[0] + 0.5 + sx * 0.5) * cs, oy + (prev[1] + 0.5 + sy * 0.5) * cs);
+        ctx.moveTo(ox + (i + 0.5 - sx * 0.5) * cs, oy + (j + 0.5 - sy * 0.5) * cs); ctx.lineTo(x, y);
+      } else ctx.moveTo(x, y);
+      prev = [i, j];
+    }
+    ctx.stroke();
+  }
+  {
+    const canvas = $("mazeCanvas");
+    let seed = 3, g, open, start, goal, route;
+    function build() {
+      const [W] = view ? view.size() : [canvas.clientWidth || 800];
+      const nx = W < 520 ? 16 : 26, ny = W < 520 ? 10 : 13;
+      g = makeGrid(nx, ny);
+      const rnd = mulberry(seed * 977 + $("mAlg").selectedIndex);
+      open = carve(g, $("mAlg").value, rnd);
+      const first = bfs(g, open, Math.floor(rnd() * g.N));
+      goal = first.far;
+      const second = bfs(g, open, goal);
+      start = second.far;
+      route = [];
+      for (let c = start; c >= 0; c = second.parent[c]) route.push(c);
+      const degree = new Int32Array(g.N);
+      for (let c = 0; c < g.N; c++) for (const a of g.adj[c]) if (open.has(a.e)) degree[c]++;
+      let dead = 0; for (const d of degree) if (d === 1) dead++;
+      $("mOut").innerHTML = `<span>cells <b>${g.N}</b></span><span>dead ends <b>${dead}</b></span><span>loops <b>${open.size - (g.N - 1)}</b></span><span>start to goal <b>${route.length - 1}</b> steps</span>`;
+    }
+    let view = null;
+    view = setup(canvas, (W) => W * (W < 520 ? 10 / 16 : 13 / 26), (ctx, W, H) => {
+      if (!g || (W < 520) !== (g.nx === 16)) build();
+      const cs = Math.min(W / g.nx, H / g.ny), ox = (W - cs * g.nx) / 2, oy = (H - cs * g.ny) / 2;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = css("--floor"); ctx.fillRect(ox, oy, cs * g.nx, cs * g.ny);
+      if ($("mSol").checked) { ctx.strokeStyle = css("--thread"); ctx.lineWidth = Math.max(2, cs * 0.14); ctx.lineJoin = "round"; drawRoute(ctx, g, route, cs, ox, oy); }
+      drawWalls(ctx, g, open, cs, ox, oy, css("--wall"), Math.max(2, cs * 0.16));
+      const at = (c) => [ox + ((c % g.nx) + 0.5) * cs, oy + (Math.floor(c / g.nx) + 0.5) * cs];
+      const [sx, sy] = at(start), [gx, gy] = at(goal);
+      ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(sx, sy, cs * 0.3, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = css("--marble"); ctx.beginPath(); ctx.arc(sx, sy, cs * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = css("--thread"); ctx.beginPath(); ctx.arc(gx, gy, cs * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(gx, gy, cs * 0.2, 0, Math.PI * 2); ctx.fill();
+    });
+    $("mAlg").addEventListener("change", () => { build(); view.redraw(); });
+    $("mSol").addEventListener("change", view.redraw);
+    $("mNew").addEventListener("click", () => { seed++; build(); view.redraw(); });
+  }
+
+  /* ---------- Door widths: widest-path bottleneck ---------- */
+  {
+    const canvas = $("widthCanvas");
+    let seed = 6, g, open, width, result;
+    function build() {
+      const [W] = view ? view.size() : [canvas.clientWidth || 800];
+      g = makeGrid(W < 520 ? 12 : 20, W < 520 ? 8 : 9);
+      open = carve(g, "braided", mulberry(41));
+      const rnd = mulberry(seed), narrow = +$("wN").value;
+      width = new Map();
+      for (const e of open) width.set(e, rnd() < narrow ? 0.03 + 0.15 * rnd() : 0.3 + 0.16 * rnd());
+      const sorted = [...open].sort((a, b) => width.get(b) - width.get(a));
+      const parent = Int32Array.from({ length: g.N }, (_, i) => i), size = new Int32Array(g.N).fill(1);
+      const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+      const target = Math.ceil(g.N * 0.9), fallbackTarget = Math.ceil(g.N * 0.7);
+      let bottleneck = -1, bottleEdge = -1, fallback = -1;
+      for (const e of sorted) {
+        const c = e >> 1, nb = e & 1 ? (c % g.nx) + ((Math.floor(c / g.nx) + 1) % g.ny) * g.nx : ((c % g.nx) + 1) % g.nx + Math.floor(c / g.nx) * g.nx;
+        const ra = find(c), rb = find(nb);
+        if (ra === rb) continue;
+        parent[rb] = ra; size[ra] += size[rb];
+        if (fallback < 0 && size[ra] >= fallbackTarget) fallback = width.get(e);
+        if (size[ra] >= target) { bottleneck = width.get(e); bottleEdge = e; break; }
+      }
+      const raised = fallback > 0 && bottleneck < fallback * 0.6;
+      if (raised) bottleneck = fallback * 0.6;
+      const wall = 0.24 * bottleneck, r = 0.75 * (bottleneck - wall), minSpan = wall + 1.04 * r;
+      let excluded = 0; for (const e of open) if (width.get(e) < minSpan) excluded++;
+      result = { bottleneck, bottleEdge, raised, wall, r, minSpan };
+      $("wOut").innerHTML = `<span>bottleneck half-span <b>${bottleneck.toFixed(3)}</b>${raised ? " (raised)" : ""}</span><span>wall half-width <b>${wall.toFixed(3)}</b></span><span>marble radius <b>${r.toFixed(3)}</b></span><span>doors left off the route <b>${excluded}</b> of ${open.size}</span>`;
+    }
+    let view = null;
+    view = setup(canvas, (W) => W * (W < 520 ? 8 / 12 : 9 / 20), (ctx, W, H) => {
+      if (!g || (W < 520) !== (g.nx === 12)) build();
+      const cs = Math.min(W / g.nx, H / g.ny), ox = (W - cs * g.nx) / 2, oy = (H - cs * g.ny) / 2;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = css("--wall"); ctx.globalAlpha = 0.35; ctx.fillRect(ox, oy, cs * g.nx, cs * g.ny); ctx.globalAlpha = 1;
+      ctx.fillStyle = css("--floor");
+      const cr = cs * 0.46;
+      for (let c = 0; c < g.N; c++) { const x = ox + ((c % g.nx) + 0.5) * cs, y = oy + (Math.floor(c / g.nx) + 0.5) * cs; ctx.fillRect(x - cr, y - cr, 2 * cr, 2 * cr); }
+      // Each door as a band between the two cell centres, as wide as its span; wrapped doors drawn on both sides.
+      for (const e of open) {
+        const c = e >> 1, i = c % g.nx, j = Math.floor(c / g.nx), w = width.get(e), half = w * cs;
+        const ok = w >= result.minSpan;
+        ctx.fillStyle = e === result.bottleEdge ? css("--accent") : ok ? css("--floor") : css("--stage-ink");
+        ctx.globalAlpha = ok || e === result.bottleEdge ? 1 : 0.6;
+        const x = ox + (i + 0.5) * cs, y = oy + (j + 0.5) * cs;
+        if (e & 1) { ctx.fillRect(x - half, y, 2 * half, cs); if (j === g.ny - 1) ctx.fillRect(x - half, oy - cs * 0.5, 2 * half, cs); }
+        else { ctx.fillRect(x, y - half, cs, 2 * half); if (i === g.nx - 1) ctx.fillRect(ox - cs * 0.5, y - half, cs, 2 * half); }
+      }
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, W, oy); ctx.clearRect(0, oy + cs * g.ny, W, H); ctx.clearRect(0, 0, ox, H); ctx.clearRect(ox + cs * g.nx, 0, W, H);
+      const c0 = Math.floor(g.N / 2) + Math.floor(g.nx / 2);
+      const mx = ox + ((c0 % g.nx) + 0.5) * cs, my = oy + (Math.floor(c0 / g.nx) + 0.5) * cs;
+      ctx.fillStyle = css("--marble"); ctx.beginPath(); ctx.arc(mx, my, result.r * cs, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = css("--muted"); ctx.font = font(11);
+      ctx.fillText("marble at the solved radius", mx + result.r * cs + 6, my + 4);
+    });
+    $("wN").addEventListener("input", () => { $("wNo").textContent = (+$("wN").value * 100).toFixed(1).replace(/\.0$/, "") + "%"; build(); view.redraw(); });
+    $("wNew").addEventListener("click", () => { seed++; build(); view.redraw(); });
+  }
+
+  /* ---------- The marble on a turning disc, by hand or steered ---------- */
+  {
+    const canvas = $("rollCanvas");
+    const PROFILES = {
+      steady: { cruise: 0.2, tiltBase: 0.2, over: 0.5, under: 0.15, minTilt: -0.06, maxTilt: 0.24, tiltRate: 2, targetRate: 2, gain: 5, max: 1.2, accel: 2 },
+      optimal: { cruise: 0.8, tiltBase: 0.49, over: 0.72, under: 0.22, minTilt: -0.26, maxTilt: 0.54, tiltRate: 7.8, targetRate: Infinity, gain: 10, max: 8, rate: 20 },
+    };
+    const R = 1, rBall = 0.07, G = 6.4, START = Math.PI / 2 + 0.3, GOAL = START + 5.0, POST = START - 0.28;
+    let st;
+    const reset = () => { st = { theta: Math.PI / 2 - START, omega: 0, prevOmega: 0, phi: START, v: 0, tilt: 0.2, slope: null, captured: 0, idle: 0 }; if ($("rMode").value === "hand") $("rAng").value = deg(st.theta); };
+    reset();
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    function step(dt) {
+      const mode = $("rMode").value, prof = PROFILES[mode];
+      if (st.captured > 0) {
+        st.omega *= Math.exp(-dt * 5.2);
+      } else if (prof) {
+        st.idle += dt;
+        const blendIn = Math.min(1, st.idle / 1.4);
+        const speedAlong = st.v;
+        const err = prof.cruise - speedAlong;
+        const target = clamp(prof.tiltBase + (err < 0 ? err * prof.over : err * prof.under), prof.minTilt, prof.maxTilt);
+        st.tilt += (target - st.tilt) * (1 - Math.exp(-dt * prof.tiltRate));
+        // World aim: the tangent toward the goal, rotated by the piece; only its horizontal sign matters here.
+        const ta = st.phi + st.theta + Math.PI / 2;
+        const sx = Math.cos(ta) >= 0 ? 1 : -1;
+        const want = [sx * Math.sin(st.tilt), Math.cos(st.tilt)];
+        if (!st.slope || !isFinite(prof.targetRate)) st.slope = want.slice();
+        else { const k = 1 - Math.exp(-dt * prof.targetRate); st.slope = [mix(st.slope[0], want[0], k), mix(st.slope[1], want[1], k)]; }
+        const look = st.phi + 0.2;
+        const nx = Math.cos(st.phi + st.theta) + 0.3 * Math.cos(look + st.theta), ny = Math.sin(st.phi + st.theta) + 0.3 * Math.sin(look + st.theta);
+        const errAngle = wrap(Math.atan2(st.slope[1], st.slope[0]) - Math.atan2(ny, nx));
+        const tw = Math.sign(errAngle) * Math.min(prof.max, Math.abs(errAngle) * prof.gain) * blendIn;
+        if (prof.accel) st.omega += clamp(tw - st.omega, -prof.accel * dt, prof.accel * dt);
+        else st.omega = mix(st.omega, tw, 1 - Math.exp(-dt * prof.rate));
+      } else {
+        st.idle = 0;
+        const target = (+$("rAng").value * Math.PI) / 180;
+        const tw = clamp(wrap(target - st.theta) * 6, -8.5, 8.5);
+        st.omega = mix(st.omega, tw, 1 - Math.exp(-dt * 12));
+      }
+      st.theta = wrap(st.theta + st.omega * dt);
+      const alpha = clamp((st.omega - st.prevOmega) / Math.max(dt, 1e-4), -35, 35);
+      st.prevOmega = st.omega;
+      if (st.captured > 0) {
+        st.captured += dt; st.v = 0; st.phi = mix(st.phi, GOAL, 1 - Math.exp(-dt * 18));
+        if (st.captured > 1.05) reset();
+        return;
+      }
+      const sub = 8, h = dt / sub;
+      for (let s = 0; s < sub; s++) {
+        // Gravity in the disc's frame: world down rotated by the inverse of the piece's turn.
+        const gx = -G * Math.sin(-st.theta) * -1, gy = -G * Math.cos(-st.theta);
+        const tx = -Math.sin(st.phi), ty = Math.cos(st.phi);
+        let a = gx * tx + gy * ty - 0.14 * alpha * R;
+        const dGoal = GOAL - st.phi;
+        if (Math.abs(dGoal) < 0.3) { const t = 1 - Math.abs(dGoal) / 0.3; a += Math.sign(dGoal) * (9.5 * t + 24 * t * t) * 0.3; st.v *= Math.exp(-(2.4 + 8 * t * t) * h); }
+        st.v += (5 / 7) * a * h;
+        st.v *= Math.exp(-1.15 * h);
+        st.v = clamp(st.v, -3.2, 3.2);
+        st.phi += (st.v * h) / R;
+        const minAng = (rBall + 0.03) / R;
+        if (st.phi < POST + minAng) {
+          st.phi = POST + minAng;
+          const vn = -st.v;
+          if (vn > 0) st.v += vn * (1 + (vn > 0.12 ? 0.24 : 0));
+        }
+        if (st.phi > GOAL + 0.2) st.phi = GOAL + 0.2;
+        if ((Math.abs(GOAL - st.phi) < 0.05 && Math.abs(st.v) < 1.75) || Math.abs(GOAL - st.phi) < 0.03) { st.captured = 1e-4; break; }
+      }
+    }
+    const view = setup(canvas, (W) => Math.min(380, W * 0.5), (ctx, W, H) => {
+      ctx.clearRect(0, 0, W, H);
+      const sc = H * 0.34, cx = W / 2, cy = H * 0.5;
+      const P = (ang, rad) => [cx + Math.cos(ang + st.theta) * rad * sc, cy - Math.sin(ang + st.theta) * rad * sc];
+      ctx.fillStyle = css("--floor"); ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, R * sc, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = css("--stage-ink"); ctx.lineWidth = 1;
+      for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, [x0, y0] = P(a, 0.9), [x1, y1] = P(a, 0.97); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+      ctx.strokeStyle = css("--thread"); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, R * sc - 6, -(START + st.theta), -(GOAL + st.theta), true); ctx.stroke();
+      const [px0, py0] = P(POST, R), [px1, py1] = P(POST, R + 0.22);
+      ctx.strokeStyle = css("--wall"); ctx.lineWidth = 7; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px1, py1); ctx.stroke();
+      const [sxp, syp] = P(START, R);
+      ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sxp, syp, rBall * sc * 1.5, 0, Math.PI * 2); ctx.stroke();
+      const [gxp, gyp] = P(GOAL, R);
+      ctx.fillStyle = css("--thread"); ctx.beginPath(); ctx.arc(gxp, gyp, rBall * sc * 1.7, 0, Math.PI * 2); ctx.fill();
+      const [mx, my] = P(st.phi, R + rBall);
+      ctx.fillStyle = css("--marble"); ctx.beginPath(); ctx.arc(mx, my, rBall * sc, 0, Math.PI * 2); ctx.fill();
+      // Gravity, and its part along the floor.
+      const ang = st.phi + st.theta, tx = -Math.sin(ang), ty = Math.cos(ang), gl = 0.55;
+      const along = -ty;
+      const arrow = (x0, y0, dx, dy, col) => {
+        const x1 = x0 + dx * sc, y1 = y0 - dy * sc, a = Math.atan2(y1 - y0, x1 - x0);
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 8 * Math.cos(a - 0.4), y1 - 8 * Math.sin(a - 0.4)); ctx.lineTo(x1 - 8 * Math.cos(a + 0.4), y1 - 8 * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+      };
+      arrow(mx, my, 0, -gl * 0.7, css("--stage-ink"));
+      if (Math.abs(along) > 0.02) arrow(mx, my, tx * along * gl * 0.7, ty * along * gl * 0.7, css("--accent"));
+      ctx.fillStyle = css("--muted"); ctx.font = font(11);
+      ctx.fillText("up", 26, 30); arrow(18, 52, 0, 26 / sc, css("--muted"));
+      const slope = Math.acos(Math.min(1, Math.abs(Math.sin(ang))));
+      $("rOut").innerHTML = `<span>floor slope under the marble <b>${deg(slope)}°</b>${Math.sin(ang) < 0 ? " (underside)" : ""}</span><span>marble speed <b>${Math.abs(st.v).toFixed(2)}</b></span><span>piece turning <b>${Math.abs(st.omega).toFixed(2)} rad/s</b></span>${st.captured ? "<span><b>in the cup</b></span>" : ""}`;
+      if ($("rMode").value !== "hand") $("rAng").value = deg(st.theta);
+      $("rAngO").textContent = $("rAng").value + "°";
+    });
+    $("rMode").addEventListener("change", () => {
+      const hand = $("rMode").value === "hand";
+      $("rAng").disabled = !hand;
+      if (hand) $("rAng").value = Math.round((st.theta * 180) / Math.PI);
+      st.slope = null;
+    });
+    let running = false;
+    const run = () => { if (!running) { running = true; animate(canvas, (dt) => { step(dt); view.paint(); }); } };
+    $("rAng").addEventListener("input", () => { run(); view.paint(); });
+    $("rReset").addEventListener("click", () => { reset(); run(); view.paint(); });
+    $("rMode").addEventListener("change", run);
+    view.redraw();
+    // Under reduced motion the disc moves only once the reader asks it to.
+    if (!reduce) run();
+  }
+
+  /* ---------- Floor reflection: rays against wall boxes ---------- */
+  {
+    const canvas = $("reflCanvas");
+    const HW = 0.17, H = 1, WALLS = [0.9, 1.75, 3.3, 4.2, 5.6, 6.6], MARBLE = { x: 2.55, r: 0.32 };
+    const EYE = [-0.8, 2.8];
+    // Signed distance from q to the box [lo, hi].
+    const sdBox = (q, lo, hi) => {
+      const cx = (lo[0] + hi[0]) / 2, cy = (lo[1] + hi[1]) / 2, ex = (hi[0] - lo[0]) / 2, ey = (hi[1] - lo[1]) / 2;
+      const dx = Math.abs(q[0] - cx) - ex, dy = Math.abs(q[1] - cy) - ey;
+      return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+    };
+    function trace(px, rough, reachH) {
+      const o = [px, 0];
+      let vx = px - EYE[0], vy = 0 - EYE[1]; const vl = Math.hypot(vx, vy); vx /= vl; vy /= vl;
+      const d = [vx, -vy];
+      const reach = reachH * H, rise = d[1];
+      const maxT = Math.min(reach * 3, (H + 0.01) / Math.max(rise, 0.025));
+      const cone = 0.012 + rough * 1.3;
+      const out = { o, d, maxT, cone, reach, walls: [], best: null, skip: rough > 0.55 };
+      if (out.skip) return out;
+      const eAt = (t) => (cone + (0.15 * t) / reach) * t;
+      const mc = [MARBLE.x - o[0], MARBLE.r - o[1]], tcm = mc[0] * d[0] + mc[1] * d[1];
+      if (tcm > 0 && tcm < maxT + MARBLE.r) {
+        const md = Math.hypot(mc[0] - d[0] * tcm, mc[1] - d[1] * tcm) - MARBLE.r;
+        const c = 1 - smooth(0, eAt(tcm) + 1e-4, md);
+        if (c > 0) out.best = { cover: c, t: tcm, kind: "marble" };
+      }
+      for (const x of WALLS) {
+        const rad = Math.hypot(HW, (H + 0.014) / 2), c = [x, (H - 0.014) / 2];
+        const oc = [c[0] - o[0], c[1] - o[1]], tc = oc[0] * d[0] + oc[1] * d[1];
+        const w = { x, rad, c, state: "sphere" };
+        out.walls.push(w);
+        if (tc < -rad || tc - rad > maxT) { w.state = "range"; continue; }
+        const te = Math.max(tc, 0.004), e = eAt(te);
+        if (oc[0] * oc[0] + oc[1] * oc[1] - tc * tc > (rad + e) * (rad + e)) continue;
+        w.state = "box"; w.e = e;
+        const lo = [x - HW, -0.014], hi = [x + HW, H];
+        let tNear = 0.002, tFar = maxT;
+        for (let k = 0; k < 2; k++) {
+          const dk = d[k] || 1e-7, a = (lo[k] - (k === 0 ? e : 0) - o[k]) / dk, b = (hi[k] + e - o[k]) / dk;
+          tNear = Math.max(tNear, Math.min(a, b)); tFar = Math.min(tFar, Math.max(a, b));
+        }
+        if (tNear > tFar) continue;
+        const tm = 0.5 * (tNear + tFar), q = [o[0] + d[0] * tm, o[1] + d[1] * tm];
+        const cover = 1 - smooth(0, e, sdBox(q, lo, hi));
+        w.state = "hit"; w.t = tNear; w.cover = cover;
+        const solid = cover > 0.98, bestSolid = out.best && out.best.cover > 0.98;
+        if (solid ? (!bestSolid || tNear < out.best.t) : (!bestSolid && cover > (out.best ? out.best.cover : 0))) out.best = { cover, t: tNear, kind: "wall" };
+      }
+      return out;
+    }
+    const view = setup(canvas, (W) => Math.min(340, W * 0.42), (ctx, W, Hc) => {
+      ctx.clearRect(0, 0, W, Hc);
+      const x0 = -1, x1 = 7.3, floorY = Hc * 0.86, sc = Math.min(W / (x1 - x0), (floorY - 16) / EYE[1]), ox = (W - (x1 - x0) * sc) / 2;
+      const X = (x) => ox + (x - x0) * sc, Y = (y) => floorY - y * sc;
+      let px = mix(0.1, 6.2, +$("fX").value);
+      // Floor pixels lie between walls, never under one.
+      for (const x of WALLS) if (Math.abs(px - x) < HW + 0.1) px = x + Math.sign(px - x || 1) * (HW + 0.1);
+      const rough = +$("fR").value, reachH = +$("fH").value;
+      const tr = trace(px, rough, reachH);
+      ctx.fillStyle = css("--floor"); ctx.fillRect(0, floorY, W, Hc - floorY);
+      for (const x of WALLS) { ctx.fillStyle = css("--wall"); ctx.fillRect(X(x - HW), Y(H), HW * 2 * sc, H * sc); }
+      ctx.fillStyle = css("--marble"); ctx.beginPath(); ctx.arc(X(MARBLE.x), Y(MARBLE.r), MARBLE.r * sc, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = css("--stage-ink"); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(X(EYE[0]), Y(EYE[1])); ctx.lineTo(X(px), Y(0)); ctx.stroke();
+      ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(X(EYE[0]), Y(EYE[1]), 4, 0, Math.PI * 2); ctx.fill();
+      ctx.font = font(11); ctx.fillStyle = css("--muted"); ctx.fillText("eye", X(EYE[0]) + 8, Y(EYE[1]) + 4);
+      if (!tr.skip) {
+        for (const w of tr.walls) {
+          if (w.state === "range") continue;
+          ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+          ctx.strokeStyle = w.state === "sphere" ? css("--stage-ink") : css("--accent2");
+          ctx.globalAlpha = w.state === "sphere" ? 0.6 : 1;
+          ctx.beginPath(); ctx.arc(X(w.c[0]), Y(w.c[1]), w.rad * sc, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+          if (w.state !== "sphere") { ctx.setLineDash([2, 2]); ctx.strokeRect(X(w.x - HW - w.e), Y(H + w.e), (2 * HW + 2 * w.e) * sc, (H + w.e + 0.014) * sc); }
+          ctx.setLineDash([]);
+        }
+        const tEnd = tr.best && tr.best.cover > 0.98 ? tr.best.t : tr.maxT;
+        const steps = 24, left = [], right = [];
+        for (let k = 0; k <= steps; k++) {
+          const t = (k / steps) * tEnd, e = (tr.cone + (0.15 * t) / tr.reach) * t;
+          const cxp = tr.o[0] + tr.d[0] * t, cyp = tr.o[1] + tr.d[1] * t;
+          left.push([cxp - tr.d[1] * e, cyp + tr.d[0] * e]); right.push([cxp + tr.d[1] * e, cyp - tr.d[0] * e]);
+        }
+        ctx.fillStyle = css("--accent2"); ctx.globalAlpha = 0.16;
+        ctx.beginPath(); left.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])))); for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(X(right[i][0]), Y(right[i][1])); ctx.fill();
+        ctx.globalAlpha = 1; ctx.strokeStyle = css("--accent2"); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(X(px), Y(0)); ctx.lineTo(X(px + tr.d[0] * tEnd), Y(tr.d[1] * tEnd)); ctx.stroke();
+        if (tr.best) {
+          const hx = px + tr.d[0] * tr.best.t, hy = tr.d[1] * tr.best.t;
+          ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.arc(X(hx), Y(hy), 5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(X(px), Y(0), 4, 0, Math.PI * 2); ctx.fill();
+      const rejected = tr.walls.filter((w) => w.state === "sphere").length;
+      const fade = tr.best ? Math.exp(-tr.best.t / tr.reach) : 0;
+      const final = tr.best ? tr.best.cover * tr.best.cover * fade * 0.75 : 0;
+      $("fOut").innerHTML = tr.skip
+        ? "<span><b>rougher than 0.55: no ray, environment only</b></span>"
+        : `<span>ray span <b>${tr.maxT.toFixed(2)}</b></span><span>outside the span <b>${tr.walls.filter((w) => w.state === "range").length}</b></span><span>rejected by sphere <b>${rejected}</b></span><span>hit <b>${tr.best ? tr.best.kind : "none"}</b></span>` +
+          (tr.best ? `<span>t <b>${tr.best.t.toFixed(2)}</b></span><span>edge cover <b>${tr.best.cover.toFixed(2)}</b></span><span>replaces env by <b>${Math.round(final * 100)}%</b></span>` : "");
+    });
+    const bindOut = (id, fmt) => $(id).addEventListener("input", () => { $(id + "o").textContent = fmt(+$(id).value); view.redraw(); });
+    bindOut("fX", (v) => v.toFixed(2)); bindOut("fR", (v) => v.toFixed(2)); bindOut("fH", (v) => v.toFixed(1));
+    view.redraw();
+  }
+
+  /* ---------- Transitions: slide and grow against the worker ---------- */
+  {
+    const canvas = $("transCanvas");
+    const FIN = [
+      { name: "walnut & brass", bg: "#221b17", floor: "#422414", wall: "#d6b07a", marble: "#d6dade" },
+      { name: "porcelain & cobalt", bg: "#d3dce2", floor: "#eef3f4", wall: "#123488", marble: "#f4d683" },
+      { name: "carbon & titanium", bg: "#16181d", floor: "#040507", wall: "#b8b3aa", marble: "#b80f24" },
+      { name: "jade & gilt", bg: "#1c221e", floor: "#356648", wall: "#86ba96", marble: "#f2ede2" },
+      { name: "travertine", bg: "#d4cdc0", floor: "#d6c7ae", wall: "#8a7a5c", marble: "#08090c" },
+    ];
+    const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    const easeOutBack = (t) => { const c1 = 1.38, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+    let cur = 0, next = 1, run = null, bgMix = 1, bgFrom = 0, clock = 0;
+    // Walls: arcs and spokes at fixed spots, each with its distance from the goal for the rise wave.
+    const goalAt = [0.55, -0.35];
+    const WALLS = [];
+    for (let k = 0; k < 9; k++) WALLS.push({ type: "arc", r: 0.35 + (k % 3) * 0.2, a0: k * 0.8, a1: k * 0.8 + 1.4 });
+    for (let k = 0; k < 7; k++) WALLS.push({ type: "spoke", a: k * 0.9 + 0.3, r0: 0.3 + (k % 2) * 0.2, r1: 0.6 + (k % 2) * 0.3 });
+    for (const w of WALLS) {
+      const a = w.type === "arc" ? (w.a0 + w.a1) / 2 : w.a, r = w.type === "arc" ? w.r : (w.r0 + w.r1) / 2;
+      w.wave = Math.min(1, Math.hypot(Math.cos(a) * r - goalAt[0], Math.sin(a) * r - goalAt[1]) / 1.6);
+    }
+    function phases(mode, build) {
+      if (mode === "slide") {
+        const out = 0.75, ready = build, swap = Math.max(out, ready);
+        return { list: [["slide out", 0, out], ["wait", out, swap], ["slide in", swap, swap + 0.75]], request: 0, ready, end: swap + 0.75 };
+      }
+      const hidden = 0.34 + 0.28, ready = hidden + build;
+      return { list: [["walls down", 0, 0.34], ["shrink", 0.34, hidden], ["build", hidden, ready], ["grow", ready, ready + 0.38], ["walls up", ready + 0.38, ready + 0.82]], request: hidden, ready, end: ready + 0.82 };
+    }
+    // State of the stage at time t into a run: which finish shows, offset, scale and wall raise.
+    function stateAt(r, t) {
+      const W = r.width;
+      if (r.mode === "slide") {
+        const [, , out] = r.ph.list[0], [, swap, end] = r.ph.list[2];
+        if (t < out) { const p = t / 0.75; return { fin: r.from, off: -W * p * p * p, scale: 1, raise: 1 }; }
+        if (t < swap) return { fin: r.from, off: -W, scale: 1, raise: 1, hidden: true };
+        const p = Math.min(1, (t - swap) / 0.75), rem = 1 - p;
+        return { fin: r.to, off: W * rem * rem * rem, scale: 1, raise: 1, done: t >= end };
+      }
+      const [, ready] = r.ph.list[3];
+      if (t < 0.34) { const p = t / 0.34; return { fin: r.from, off: 0, scale: 1, raise: 1 - p * p }; }
+      if (t < 0.62) { const p = (t - 0.34) / 0.28; return { fin: r.from, off: 0, scale: Math.pow(1 - p, 2.2), raise: 0 }; }
+      if (t < ready) return { fin: r.to, off: 0, scale: 0, raise: 0, hidden: true };
+      if (t < ready + 0.38) { const p = (t - ready) / 0.38; return { fin: r.to, off: 0, scale: Math.max(0.001, easeOutBack(p)), raise: 0 }; }
+      const p = Math.min(1, (t - ready - 0.38) / 0.44);
+      return { fin: r.to, off: 0, scale: 1, raise: 1 - Math.pow(1 - p, 2.4), done: p >= 1 };
+    }
+    const view = setup(canvas, (W) => Math.min(440, Math.max(280, W * 0.55)), (ctx, W, H) => {
+      const stageH = H - 86;
+      const bA = hexRgb(FIN[bgFrom].bg), bB = hexRgb(FIN[run ? run.to : cur].bg);
+      const bg = bA.map((v, i) => Math.round(mix(v, bB[i], bgMix)));
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = `rgb(${bg.join(",")})`; ctx.fillRect(0, 0, W, stageH);
+      const s = run ? stateAt(run, run.t) : { fin: cur, off: 0, scale: 1, raise: 1 };
+      const R = stageH * 0.36;
+      if (!s.hidden && s.scale > 0.003) {
+        const f = FIN[s.fin], cx = W / 2 + s.off * (W / 2 + R + 4), cy = stageH / 2, rr = R * s.scale;
+        ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(cx, cy + rr * 1.05, rr * 0.9, rr * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = f.floor; ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineCap = "round";
+        for (const w of WALLS) {
+          const wave = w.wave * 0.45, lr = smooth(wave, wave + 0.55, s.raise);
+          if (lr <= 0.01) continue;
+          ctx.strokeStyle = f.wall; ctx.globalAlpha = lr; ctx.lineWidth = Math.max(1, rr * 0.05 * lr);
+          ctx.beginPath();
+          if (w.type === "arc") ctx.arc(cx, cy, w.r * rr, w.a0, w.a1);
+          else { ctx.moveTo(cx + Math.cos(w.a) * w.r0 * rr, cy + Math.sin(w.a) * w.r0 * rr); ctx.lineTo(cx + Math.cos(w.a) * w.r1 * rr, cy + Math.sin(w.a) * w.r1 * rr); }
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#e4b04a"; ctx.beginPath(); ctx.arc(cx + goalAt[0] * rr, cy + goalAt[1] * rr, rr * 0.07, 0, Math.PI * 2); ctx.fill();
+        const reveal = run && run.mode === "grow" ? smooth(0.3, 0.9, s.raise) : 1;
+        if (reveal > 0.02) {
+          const ma = clock * 0.9, mr = 0.82;
+          ctx.fillStyle = f.marble; ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(ma) * mr * rr, cy + Math.sin(ma) * mr * rr, rr * 0.055 * (0.35 + 0.65 * reveal), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      ctx.font = font(11); ctx.fillStyle = bg[0] + bg[1] + bg[2] > 380 ? "#2a2723" : "#e8e3dc";
+      ctx.fillText(FIN[s.fin].name, 12, 20);
+      // Timeline.
+      const mode = run ? run.mode : $("tMode").value, ph = run ? run.ph : phases(mode, +$("tB").value);
+      const tl = { x: 12, w: W - 24, y: stageH + 18, h: 16 }, span = Math.max(3.2, ph.end + 0.2), T = (t) => tl.x + (t / span) * tl.w;
+      ctx.fillStyle = css("--muted"); ctx.fillText("piece", tl.x, tl.y - 4);
+      const cols = [css("--accent"), css("--accent2"), css("--thread"), css("--wall"), css("--marble")];
+      ph.list.forEach(([label, a, b], i) => {
+        if (b - a < 1e-3) return;
+        ctx.fillStyle = label === "wait" || label === "build" ? css("--line") : cols[i % cols.length];
+        ctx.fillRect(T(a), tl.y, Math.max(1, T(b) - T(a) - 1), tl.h);
+        ctx.fillStyle = css("--muted");
+        if (T(b) - T(a) > 46) ctx.fillText(label, T(a) + 4, tl.y + tl.h + 13);
+      });
+      const wy = tl.y + tl.h + 30;
+      ctx.fillStyle = css("--muted"); ctx.fillText("worker", tl.x, wy - 4);
+      ctx.fillStyle = css("--stage-ink"); ctx.fillRect(T(ph.request), wy, Math.max(1, T(ph.ready) - T(ph.request)), 8);
+      ctx.fillStyle = css("--ink"); ctx.fillRect(T(ph.ready) - 1, wy - 3, 2, 14);
+      if (run) { ctx.fillStyle = css("--ink"); ctx.fillRect(T(Math.min(run.t, span)) - 1, tl.y - 6, 2, wy + 14 - tl.y + 6); }
+      $("tOut").innerHTML = `<span>new piece settled after <b>${ph.end.toFixed(2)} s</b></span><span>worker asked at <b>${ph.request.toFixed(2)} s</b></span><span>ready at <b>${ph.ready.toFixed(2)} s</b></span>`;
+    });
+    function go() {
+      if (run) return;
+      const mode = $("tMode").value;
+      bgFrom = cur; bgMix = 0;
+      run = { mode, from: cur, to: next, t: 0, ph: phases(mode, +$("tB").value), width: 1 };
+    }
+    $("tGo").addEventListener("click", () => { go(); if (reduce && run) { run.t = run.ph.end; finish(); } });
+    function finish() { cur = run.to; next = (cur + 1) % FIN.length; bgFrom = cur; bgMix = 1; run = null; view.redraw(); }
+    $("tMode").addEventListener("change", view.redraw);
+    $("tB").addEventListener("input", () => { $("tBo").textContent = (+$("tB").value).toFixed(2) + " s"; view.redraw(); });
+    if (reduce) view.redraw();
+    else animate(canvas, (dt) => {
+      clock += dt;
+      if (run) {
+        run.t += dt;
+        if (run.mode === "slide" || run.t >= 0.62) bgMix += (1 - bgMix) * (1 - Math.exp(-dt * 2.2));
+        if (stateAt(run, run.t).done) { finish(); return; }
+      }
+      view.paint();
+    });
+  }
+  /* ---------- Stacked and compared renders: no lightbox, they take their own clicks ---------- */
+  const unzoom = () => {
+    for (const img of document.querySelectorAll(".stack img")) {
+      img.classList.remove("zoomable"); img.removeAttribute("tabindex"); img.removeAttribute("role"); img.removeAttribute("title");
+    }
+  };
+  for (const box of document.querySelectorAll(".stack")) box.addEventListener("click", (e) => e.stopPropagation(), true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", unzoom); else unzoom();
+
+  /* ---------- Segmented image sets ---------- */
+  for (const box of document.querySelectorAll("[data-swap]")) {
+    const btns = [...box.querySelectorAll(".seg button")], stacks = [...box.querySelectorAll(".stack")], cap = box.querySelector("[data-cap]:not(button)");
+    const pick = (i) => {
+      btns.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+      for (const st of stacks) [...st.children].forEach((im, j) => im.classList.toggle("on", i === j));
+      cap.textContent = btns[i].dataset.cap;
+    };
+    btns.forEach((b, i) => b.addEventListener("click", () => pick(i)));
+    box.pick = pick;
+    pick(Math.max(0, btns.findIndex((b) => b.getAttribute("aria-pressed") === "true")));
+  }
+
+  /* ---------- Sound: the piece's foley ---------- */
+  {
+    const SETS = { wood: 6, stone: 6, metal: 6, drop: 4, win: 2, swoosh: 4, shift: 6 };
+    const LOOPS = ["roll-wood", "roll-stone", "roll-metal", "scrape"];
+    let ctx = null, master = null, loading = null, kind = "wood";
+    const buffers = {}, last = {};
+    const load = (name) => fetch(`sounds/${name}.mp3`).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b));
+    const init = () => {
+      if (loading) return loading;
+      ctx = new AudioContext();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 3.5;
+      master = ctx.createGain(); master.gain.value = 0.85;
+      master.connect(comp).connect(ctx.destination);
+      const files = [...Object.entries(SETS).flatMap(([n, k]) => Array.from({ length: k }, (_, i) => `${n}-${i}`)), ...LOOPS];
+      loading = Promise.all(files.map((f) => load(f).then((b) => (buffers[f] = b)).catch(() => {}))).then(() => {
+        if (!Object.keys(buffers).length) {
+          for (const b of document.querySelectorAll("#soundPads button")) b.disabled = true;
+          document.querySelector("#soundPads").parentElement.querySelector(".fig-cap").textContent = "Couldn't load the sounds.";
+        }
+      });
+      return loading;
+    };
+    // One variant of a set, never the same twice running, with the day's rate (±9%) and gain variation.
+    const one = (set, { gain = 1, rate = 1, pan = 0, delay = 0 } = {}) => {
+      const n = SETS[set];
+      let i = Math.floor(Math.random() * n);
+      if (n > 1 && i === last[set]) i = (i + 1) % n;
+      last[set] = i;
+      const buf = buffers[`${set}-${i}`];
+      if (!buf) return;
+      const t = ctx.currentTime + delay, src = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
+      src.buffer = buf; src.playbackRate.value = rate * (0.91 + Math.random() * 0.18);
+      g.gain.value = Math.min(1, gain * (0.82 + Math.random() * 0.32)); p.pan.value = pan;
+      src.connect(g).connect(p).connect(master);
+      src.start(t);
+    };
+    // A loop driven by a speed curve over time, through the day's rate, cutoff and gain mapping.
+    const loop = (name, dur, curve, map) => {
+      const buf = buffers[name];
+      if (!buf) return;
+      const t0 = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = buf; src.loop = true; src.loopStart = 0.04; src.loopEnd = Math.max(0.2, buf.duration - 0.04);
+      f.type = "lowpass";
+      g.gain.value = 0;
+      for (let k = 0; k <= 40; k++) {
+        const u = k / 40, s = curve(u), m = map(s), t = t0 + u * dur;
+        src.playbackRate.linearRampToValueAtTime(m.rate, t); f.frequency.linearRampToValueAtTime(m.cutoff, t); g.gain.linearRampToValueAtTime(m.gain, t);
+      }
+      g.gain.linearRampToValueAtTime(0, t0 + dur + 0.08);
+      src.connect(f).connect(g).connect(master);
+      src.start(t0, 0.04 + Math.random() * Math.max(0.1, buf.duration - 0.12));
+      src.stop(t0 + dur + 0.1);
+    };
+    const knock = (v) => { const s = Math.min(1, (v - 0.05) / 1.65); one(kind, { gain: 0.1 + 0.78 * Math.pow(s, 0.8), rate: 0.92 + s * 0.26, pan: Math.random() - 0.5 }); };
+    const wave = (rising) => { for (let i = 0; i < 10; i++) { const u = i / 9; one("shift", { gain: 0.16 * 2, pan: (u - 0.5) * 1.1, rate: rising ? 0.85 + u * 0.35 : 1.2 - u * 0.32, delay: u * (rising ? 0.44 : 0.34) * 0.85 }); } };
+    const ACTIONS = {
+      soft: () => knock(0.25),
+      hard: () => knock(1.5),
+      roll: () => loop(`roll-${kind}`, 2.6, (u) => Math.sin(Math.PI * u) * 0.9, (s) => ({ gain: s > 0.012 ? Math.pow(s, 0.72) * 0.62 : 0, rate: 0.68 + s * 0.72, cutoff: 480 + s * 3400 })),
+      rub: () => loop("scrape", 1.4, (u) => Math.sin(Math.PI * u) * 0.8, (s) => ({ gain: s > 0.04 ? Math.pow(s, 0.85) * 0.28 * 2 : 0, rate: 0.82 + s * 0.55, cutoff: 900 + s * 2400 })),
+      start: () => one("drop", { gain: 0.52 }),
+      goal: () => { one("drop", { gain: 0.55, rate: 1.05 }); one("win", { gain: 0.58, delay: 0.07 }); },
+      swoosh: () => one("swoosh", { gain: 0.42, rate: 1.2 }),
+      sink: () => wave(false),
+      rise: () => wave(true),
+    };
+    let pending = null;
+    for (const b of document.querySelectorAll("#soundPads button")) {
+      b.addEventListener("click", async () => {
+        const wait = init();
+        if (ctx.state !== "running") ctx.resume();
+        pending = b;
+        b.classList.add("busy");
+        await wait;
+        b.classList.remove("busy");
+        if (pending !== b) return;
+        pending = null;
+        ACTIONS[b.dataset.kind]();
+      });
+    }
+    for (const b of document.querySelectorAll("#soundKind button")) {
+      b.addEventListener("click", () => {
+        kind = b.dataset.k;
+        for (const o of document.querySelectorAll("#soundKind button")) o.setAttribute("aria-pressed", String(o === b));
+      });
+    }
+    document.addEventListener("visibilitychange", () => { if (ctx && document.hidden) ctx.suspend(); });
+  }
+})();
+</script>
+</body>
+</html>

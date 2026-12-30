@@ -153,6 +153,59 @@
                 min-height: 50px;
             }
         }
+
+        nav, .series, footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        nav { margin-top: 22px; }
+        nav a, #codevember a { text-decoration: none; }
+        nav a {
+            background: white;
+            border: 1px solid #dde1ec;
+            padding: 9px 16px;
+            border-radius: 24px;
+            font-size: 14px;
+            color: #353e58;
+        }
+        nav a:hover, nav a:first-child { background: #344fd3; color: white; }
+        section { scroll-margin-top: 20px; }
+        .series { justify-content: space-between; margin-bottom: 20px; }
+        .series h2 { font-size: clamp(24px, 3vw, 34px); border: 0; padding: 0; margin: 0; }
+        .series p { margin: 5px 0 0; color: #58617a; font-size: 14px; }
+        footer { justify-content: flex-end; gap: 20px; margin-top: 18px; }
+        #codevember a { color: #334dc4; font-size: 14px; }
+        #codevember a:hover { text-decoration: underline; }
+        #codevember .card { position: relative; }
+        #codevember .preview { color: inherit; }
+        .preview img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+        .preview span {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: #101422cc;
+            color: white;
+            font: bold 12px monospace;
+            padding: 5px 8px;
+            border-radius: 6px;
+        }
+        .preview strong { display: block; padding: 16px 96px 16px 14px; font-size: 17px; }
+        #codevember .guide { position: absolute; bottom: 0; right: 0; padding: 16px 12px; font-size: 13px; }
+        .card:focus-visible, .card:focus-within { outline: 3px solid #4058de; outline-offset: 3px; }
+        @media (max-width: 600px) {
+            header, main { padding-inline: 14px; }
+            nav a { padding: 7px 10px; font-size: 13px; }
+            .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .title { overflow-wrap: anywhere; }
+            .preview strong { padding: 12px 12px 0; font-size: 16px; }
+            #codevember .guide { position: static; padding: 10px 12px 12px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .card, .thumb img { transition: none; }
+            .card:hover, .card:focus-visible, .card:hover .thumb img { transform: none; }
+        }
     </style>
  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3684685394968795"
      crossorigin="anonymous"></script>
@@ -162,6 +215,13 @@
     <header>
         <h1>TA</h1>
         <p>交互教学演示与 3D 实验作品集</p>
+        <nav aria-label="作品分类">
+            <a href="#codevember">Codevember 2026</a>
+            <a href="#recent">最近一年</a>
+            <a href="#archive">2017–2020.1</a>
+            <a href="#demos">框架重构</a>
+            <a href="#other">其他作品</a>
+        </nav>
     </header>
 
     <main>
@@ -177,7 +237,264 @@
             <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
         </div>
 
-        <section>
+        <section id="codevember" aria-labelledby="cv-title">
+            <div class="series">
+                <div>
+                    <h2 id="cv-title">Codevember 2026</h2>
+                    <p>30 个 Three.js 实验 · Jaume Sanchez Elias</p>
+                </div>
+                <a href="./modules/pipeline/explainer.html" lang="en">The Photographic Pipeline ↗</a>
+            </div>
+            <div class="grid">
+                <article class="card">
+                    <a class="preview" href="./1/">
+                        <img src="screenshots/1.jpg" alt="" loading="eager" decoding="async">
+                        <span>DAY 01</span>
+                        <strong>Fold</strong>
+                    </a>
+                    <a class="guide" href="./1/explainer.html" aria-label="Fold 原理讲解" title="How Fold Folds">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./2/">
+                        <img src="screenshots/2.jpg" alt="" loading="eager" decoding="async">
+                        <span>DAY 02</span>
+                        <strong>Shatter</strong>
+                    </a>
+                    <a class="guide" href="./2/explainer.html" aria-label="Shatter 原理讲解" title="How Shatter Bursts">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./3/">
+                        <img src="screenshots/3.jpg" alt="" loading="eager" decoding="async">
+                        <span>DAY 03</span>
+                        <strong>Melt</strong>
+                    </a>
+                    <a class="guide" href="./3/explainer.html" aria-label="Melt 原理讲解" title="How Melt Drips">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./4/">
+                        <img src="screenshots/4.jpg" alt="" loading="eager" decoding="async">
+                        <span>DAY 04</span>
+                        <strong>Tangle</strong>
+                    </a>
+                    <a class="guide" href="./4/explainer.html" aria-label="Tangle 原理讲解" title="How Tangle Ties">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./5/">
+                        <img src="screenshots/5.jpg" alt="" loading="eager" decoding="async">
+                        <span>DAY 05</span>
+                        <strong>Moss</strong>
+                    </a>
+                    <a class="guide" href="./5/explainer.html" aria-label="Moss 原理讲解" title="How Moss Grows">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./6/">
+                        <img src="screenshots/6.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 06</span>
+                        <strong>Orrery</strong>
+                    </a>
+                    <a class="guide" href="./6/explainer.html" aria-label="Orrery 原理讲解" title="How Orrery Turns">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./7/">
+                        <img src="screenshots/7.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 07</span>
+                        <strong>Hollow</strong>
+                    </a>
+                    <a class="guide" href="./7/explainer.html" aria-label="Hollow 原理讲解" title="How Hollow Hollows">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./8/">
+                        <img src="screenshots/8.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 08</span>
+                        <strong>Tesseract</strong>
+                    </a>
+                    <a class="guide" href="./8/explainer.html" aria-label="Tesseract 原理讲解" title="How Tesseract Repeats">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./9/">
+                        <img src="screenshots/9.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 09</span>
+                        <strong>Membrane</strong>
+                    </a>
+                    <a class="guide" href="./9/explainer.html" aria-label="Membrane 原理讲解" title="How Membrane Squeezes">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./10/">
+                        <img src="screenshots/10.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 10</span>
+                        <strong>Caustic</strong>
+                    </a>
+                    <a class="guide" href="./10/explainer.html" aria-label="Caustic 原理讲解" title="How Caustic Bites">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./11/">
+                        <img src="screenshots/11.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 11</span>
+                        <strong>Rust</strong>
+                    </a>
+                    <a class="guide" href="./11/explainer.html" aria-label="Rust 原理讲解" title="How Rust Ticks">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./12/">
+                        <img src="screenshots/12.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 12</span>
+                        <strong>Feather</strong>
+                    </a>
+                    <a class="guide" href="./12/explainer.html" aria-label="Feather 原理讲解" title="How Feather Fluffs">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./13/">
+                        <img src="screenshots/13.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 13</span>
+                        <strong>Labyrinth</strong>
+                    </a>
+                    <a class="guide" href="./13/explainer.html" aria-label="Labyrinth 原理讲解" title="How Labyrinth Rolls">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./14/">
+                        <img src="screenshots/14.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 14</span>
+                        <strong>Tension</strong>
+                    </a>
+                    <a class="guide" href="./14/explainer.html" aria-label="Tension 原理讲解" title="How Tension Holds">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./15/">
+                        <img src="screenshots/15.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 15</span>
+                        <strong>Mirage</strong>
+                    </a>
+                    <a class="guide" href="./15/explainer.html" aria-label="Mirage 原理讲解" title="How Mirage Shimmers">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./16/">
+                        <img src="screenshots/16.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 16</span>
+                        <strong>Spore</strong>
+                    </a>
+                    <a class="guide" href="./16/explainer.html" aria-label="Spore 原理讲解" title="How Spore Lives">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./17/">
+                        <img src="screenshots/17.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 17</span>
+                        <strong>Kelp</strong>
+                    </a>
+                    <a class="guide" href="./17/explainer.html" aria-label="Kelp 原理讲解" title="How Kelp Sways">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./18/">
+                        <img src="screenshots/18.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 18</span>
+                        <strong>Pendulum</strong>
+                    </a>
+                    <a class="guide" href="./18/explainer.html" aria-label="Pendulum 原理讲解" title="How Pendulum Swings">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./19/">
+                        <img src="screenshots/19.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 19</span>
+                        <strong>Erosion</strong>
+                    </a>
+                    <a class="guide" href="./19/explainer.html" aria-label="Erosion 原理讲解" title="How Erosion Polishes">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./20/">
+                        <img src="screenshots/20.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 20</span>
+                        <strong>Cocoon</strong>
+                    </a>
+                    <a class="guide" href="./20/explainer.html" aria-label="Cocoon 原理讲解" title="How Cocoon Hatches">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./21/">
+                        <img src="screenshots/21.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 21</span>
+                        <strong>Bolt</strong>
+                    </a>
+                    <a class="guide" href="./21/explainer.html" aria-label="Bolt 原理讲解" title="How Bolt Strikes">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./22/">
+                        <img src="screenshots/22.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 22</span>
+                        <strong>Echo</strong>
+                    </a>
+                    <a class="guide" href="./22/explainer.html" aria-label="Echo 原理讲解" title="How Echo Listens">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./23/">
+                        <img src="screenshots/23.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 23</span>
+                        <strong>Magma</strong>
+                    </a>
+                    <a class="guide" href="./23/explainer.html" aria-label="Magma 原理讲解" title="How Magma Flows">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./24/">
+                        <img src="screenshots/24.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 24</span>
+                        <strong>Nest</strong>
+                    </a>
+                    <a class="guide" href="./24/explainer.html" aria-label="Nest 原理讲解" title="How Nest Opens">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./25/">
+                        <img src="screenshots/25.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 25</span>
+                        <strong>Veil</strong>
+                    </a>
+                    <a class="guide" href="./25/explainer.html" aria-label="Veil 原理讲解" title="How Veil Drapes">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./26/">
+                        <img src="screenshots/26.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 26</span>
+                        <strong>Anamorph</strong>
+                    </a>
+                    <a class="guide" href="./26/explainer.html" aria-label="Anamorph 原理讲解" title="How Anamorph Fakes">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./27/">
+                        <img src="screenshots/27.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 27</span>
+                        <strong>Burrow</strong>
+                    </a>
+                    <a class="guide" href="./27/explainer.html" aria-label="Burrow 原理讲解" title="How Burrow Casts">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./28/">
+                        <img src="screenshots/28.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 28</span>
+                        <strong>Hive</strong>
+                    </a>
+                    <a class="guide" href="./28/explainer.html" aria-label="Hive 原理讲解" title="How Hive Grows">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./29/">
+                        <img src="screenshots/29.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 29</span>
+                        <strong>Portal</strong>
+                    </a>
+                    <a class="guide" href="./29/explainer.html" aria-label="Portal 原理讲解" title="How Portal Opens">原理讲解 ↗</a>
+                </article>
+                <article class="card">
+                    <a class="preview" href="./30/">
+                        <img src="screenshots/30.jpg" alt="" loading="lazy" decoding="async">
+                        <span>DAY 30</span>
+                        <strong>Dissolve</strong>
+                    </a>
+                    <a class="guide" href="./30/explainer.html" aria-label="Dissolve 原理讲解" title="How Dissolve Crumbles">原理讲解 ↗</a>
+                </article>
+            </div>
+            <footer>
+                <a href="https://github.com/spite/codevember-2026">项目源码 ↗</a>
+                <a href="https://github.com/spite">GitHub ↗</a>
+                <a href="https://twitter.com/thespite">Twitter ↗</a>
+            </footer>
+        </section>
+
+        <section id="recent">
             <h2>最近一年</h2>
             <div class="grid">
                 <a class="card"
@@ -204,7 +521,7 @@
             <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
         </div>
 
-        <section>
+        <section id="archive">
             <h2>2017~2020.1</h2>
             <div class="grid">
                 <a class="card" href="./edu/AstronomicalSystem/index.html">
@@ -316,7 +633,7 @@
             <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
         </div>
 
-        <section>
+        <section id="demos">
             <h2>官方demo重构到框架中</h2>
             <div class="grid">
                 <a class="card" href="./edu/Demo/lightNode/index.html">
@@ -345,7 +662,7 @@
             <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
         </div>
 
-        <section>
+        <section id="other">
             <h2>其他作品</h2>
             <div class="grid">
                 <a class="card" href="./edu/DistanceBetweenSunAndEarth/index.html">

@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../modules/theme.js"></script><script src="../modules/page.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Shatter Bursts</title>
+<meta name="description" content="How day 2 of Codevember 2026 bursts shells, fruit and porcelain: surfaces torn along a warped Voronoi diagram, pieces with real thickness and torn walls, a burst that is a straight line in time, eight procedural subjects and real thin-film iridescence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* One reading column on Day 2's pale set; figures break out wider on grey panels. */
+:root {
+  --bg: #f1f1ef; --panel: #e4e4e1; --ink: #18181b; --muted: #5c5c60; --line: #c4c4c0;
+  --accent: #cf600a; --accent-soft: #f09a4d; --second: #1d3f8f; --ground: #d8d8d5;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Literata", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0b0c10; --panel: #17181d; --ink: #e9e9ec; --muted: #9e9fa7; --line: #2e2f36; --accent: #ff8a2a; --accent-soft: #ffb070; --second: #7d9ff0; --ground: #1d1e23; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0b0c10; --panel: #17181d; --ink: #e9e9ec; --muted: #9e9fa7; --line: #2e2f36; --accent: #ff8a2a; --accent-soft: #ffb070; --second: #7d9ff0; --ground: #1d1e23; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: max(64px, env(safe-area-inset-bottom, 0px));
+}
+img { max-width: 100%; }
+main { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 80px; }
+.col { max-width: 680px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-weight: 800; font-size: clamp(44px, 9vw, 104px); letter-spacing: -0.035em; }
+h2 { font-weight: 700; font-size: clamp(28px, 4.4vw, 42px); letter-spacing: -0.02em; }
+h3 { font-weight: 700; font-size: 19px; letter-spacing: -0.005em; }
+p { margin: 0; }
+.prose { display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow b { color: var(--accent); font-weight: 600; }
+code, .mono { font-family: var(--mono); font-size: 0.84em; }
+code { white-space: nowrap; background: color-mix(in srgb, var(--ink) 7%, transparent); padding: 0.08em 0.35em; border-radius: 3px; }
+a { color: var(--accent); }
+section { display: flex; flex-direction: column; gap: 24px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-top: 48px; }
+.hero .lede { font-size: 20px; line-height: 1.5; max-width: 34ch; }
+.hero-text { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.hero h1 .drip { color: var(--accent); }
+.hero figure { margin: 0; }
+.hero img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 2px; }
+figcaption, .credit { font: 400 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; }
+.credit a { color: inherit; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 400 13px/1.3 var(--mono); color: var(--muted); }
+.meta span b { color: var(--ink); font-weight: 600; }
+
+/* Figures */
+.fig { background: var(--panel); border-radius: 4px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.fig-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: baseline; }
+.fig-cap { font-size: 14.5px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
+.fig svg, .fig canvas { display: block; width: 100%; height: auto; max-width: 100%; }
+.scroll { overflow-x: auto; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; font: 400 13px/1.2 var(--mono); color: var(--muted); }
+.controls label { display: flex; gap: 10px; align-items: center; }
+.controls output { color: var(--ink); min-width: 4ch; font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: var(--accent); width: 150px; max-width: 40vw; }
+button {
+  font: 600 13px/1 var(--mono); color: var(--bg); background: var(--ink); border: 0; border-radius: 3px;
+  padding: 9px 14px; cursor: pointer;
+}
+button:focus-visible, input:focus-visible, [role="slider"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.pair > .prose { min-width: 0; }
+
+/* SVG text from tokens */
+.t { font: 400 12px var(--mono); fill: var(--muted); }
+.t-ink { font: 600 12.5px var(--mono); fill: var(--ink); }
+
+/* Renders: segmented sets and drag-to-compare */
+.media { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; max-width: 560px; }
+.media-head { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.media-head .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.media-head .seg button { flex: none; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.media-head > button { flex: none; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 4px; background: var(--panel); align-self: flex-start; }
+.fig .seg { background: var(--bg); }
+.seg button { background: transparent; color: var(--muted); font-weight: 400; padding: 7px 11px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.stack { position: relative; border-radius: 2px; overflow: hidden; }
+.stack img { display: block; width: 100%; height: auto; }
+.stack img + img { position: absolute; inset: 0; }
+.stack img:not(.on) { opacity: 0; visibility: hidden; }
+.cmp { position: relative; border-radius: 2px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; --pos: 50%; }
+.cmp img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.cmp .before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.cmp .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
+.cmp:has(.handle:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cmp .handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+.cmp .handle::before { content: "◂ ▸"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1; font: 600 11px/1 var(--mono); color: #222; white-space: nowrap; }
+.cmp .tag { position: absolute; top: 10px; font: 600 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: rgb(0 0 0 / 0.45); padding: 5px 7px; border-radius: 2px; pointer-events: none; }
+.cmp .tag.l { left: 10px; }
+.cmp .tag.r { right: 10px; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.fact { background: var(--panel); border-radius: 4px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fact b { font: 700 15px/1.2 var(--display); }
+.fact span { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.fact code { font-size: 12.5px; }
+footer { font: 400 13px/1.6 var(--mono); color: var(--muted); border-top: 1px solid var(--line); padding-top: 20px; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 24px; font-size: 15px; line-height: 1.45; margin: 0; padding: 0; list-style: none; }
+.keys li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.keys b { font: 600 13px/1 var(--mono); }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 28px; gap: 28px; }
+  .two, .pair { grid-template-columns: minmax(0, 1fr); }
+  .fig { padding: 16px; }
+  main { gap: 60px; }
+  .seg button { min-height: 40px; padding: 10px 12px; }
+  .media-head > button { min-height: 40px; }
+}
+/* A wide diagram that scrolls sideways fades out at the edge it continues past. */
+.scroll.more-r { mask-image: linear-gradient(to right, #000 82%, transparent); -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); }
+.scroll.more-l { mask-image: linear-gradient(to left, #000 82%, transparent); -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); }
+.scroll.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); }
+.scroll-hint { display: none; font: 400 12px/1.2 var(--mono); color: var(--muted); margin-top: -8px; }
+.scroll.more-l + .scroll-hint, .scroll.more-r + .scroll-hint { display: block; }
+@media (max-width: 540px) {
+  .media-head { flex-wrap: wrap; }
+  .media-head .seg { width: 100%; }
+}
+@media (max-width: 420px) {
+  .seg { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { flex: none; white-space: nowrap; padding: 10px 9px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+.seg.seg-wide { flex-wrap: wrap; overflow: visible; }
+.film-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 20px; align-items: center; }
+.film-swatch { display: flex; flex-direction: column; gap: 8px; font: 400 12px/1.3 var(--mono); color: var(--muted); }
+.film-swatch div { aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+#filmCanvas { cursor: crosshair; touch-action: none; }
+.stack::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); pointer-events: none; }
+@media (max-width: 540px) {
+  .film-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .film-swatch { flex-direction: row; align-items: center; }
+  .film-swatch div { width: 48px; flex: none; }
+  #burstStrip .media-head { flex-wrap: nowrap; }
+  #burstStrip .media-head .seg { width: auto; }
+}
+@media (max-width: 760px) { code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="hero-text">
+      <div class="eyebrow"><a href="../">Codevember 2026</a> · <b>Day 2</b> · Shatter</div>
+      <h1>How Shatter <span class="drip">bursts</span></h1>
+      <p class="lede">Shells, fruit, porcelain, bronze, obsidian and an iridescent coating, caught a split second after they burst. Every piece is cut from the object's own surface, with real thickness and ragged walls, and the whole burst is a function of time you can scrub back and forth.</p>
+      <a class="live" href="./">See it live <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.6-4.2a.6.6 0 0 0 0-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></a>
+    </div>
+    <figure>
+      <img width="1080" height="1080" src="explainer/hero.jpg" alt="A white shell bursting off a dark sphere." fetchpriority="high" decoding="async">
+      <figcaption>A white shell blown off one side of its dark core: torn pieces with thickness, a stream of chips, and the core left standing.</figcaption>
+    </figure>
+  </header>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The idea</div>
+      <h2>A high-speed photograph you can scrub</h2>
+      <p>An object is caught just after it bursts. Its surface tears into curved pieces with real thickness, and they fly out with their filling, drops and chips of skin. There is no physics engine: every piece flies in a straight line, so any moment of the burst can be shown exactly, played in slow motion or dragged back to whole.</p>
+      <p>Each new object appears whole, bursts in slow motion over the first 60&nbsp;% of each change (six seconds at the default ten) and holds its last moment until the next. It is rendered through the <a href="../modules/pipeline/explainer.html">shared pipeline</a>; this page covers the tearing, the pieces, the burst and the surfaces.</p>
+    </div>
+    <div class="pair">
+      <div class="media" id="burstStrip">
+        <div class="media-head">
+          <button type="button" class="ghost" id="stripPlay" aria-pressed="false">Play</button>
+          <div class="seg" role="group" aria-label="Burst type" id="stripMode">
+            <button type="button" aria-pressed="true">Side</button>
+            <button type="button" aria-pressed="false">Radial</button>
+          </div>
+        </div>
+        <div class="seg seg-wide" role="group" aria-label="Moment of the burst" id="stripStep">
+          <button type="button" aria-pressed="false">0&nbsp;%</button><button type="button" aria-pressed="false">6&nbsp;%</button><button type="button" aria-pressed="false">15&nbsp;%</button><button type="button" aria-pressed="true">30&nbsp;%</button><button type="button" aria-pressed="false">55&nbsp;%</button><button type="button" aria-pressed="false">100&nbsp;%</button>
+        </div>
+        <div class="stack" id="stripStack">
+          <img src="explainer/burst-side-0.jpg" width="900" height="900" loading="lazy" alt="A white sphere, whole.">
+          <img src="explainer/burst-side-1.jpg" width="900" height="900" loading="lazy" alt="The impact side of the white shell breaks into chips; the rest is still whole.">
+          <img src="explainer/burst-side-2.jpg" width="900" height="900" loading="lazy" alt="Pieces of the shell lift off one side, showing the dark core.">
+          <img class="on" src="explainer/burst-side-3.jpg" width="900" height="900" loading="lazy" alt="A stream of shell pieces and chips sweeps off one side.">
+          <img src="explainer/burst-side-4.jpg" width="900" height="900" loading="lazy" alt="The stream spreads wide; the far side of the shell still holds.">
+          <img src="explainer/burst-side-5.jpg" width="900" height="900" loading="lazy" alt="The end of the burst: pieces far out, the dark core bare on one side.">
+          <img src="explainer/burst-radial-0.jpg" width="900" height="900" loading="lazy" alt="A grapefruit, whole.">
+          <img src="explainer/burst-radial-1.jpg" width="900" height="900" loading="lazy" alt="The grapefruit peel splits all over.">
+          <img src="explainer/burst-radial-2.jpg" width="900" height="900" loading="lazy" alt="Peel pieces lift away in every direction, juice drops leaving the tears.">
+          <img src="explainer/burst-radial-3.jpg" width="900" height="900" loading="lazy" alt="Peel, pulp chunks and juice spray fly out from the middle.">
+          <img src="explainer/burst-radial-4.jpg" width="900" height="900" loading="lazy" alt="A wide cloud of peel, pulp and drops.">
+          <img src="explainer/burst-radial-5.jpg" width="900" height="900" loading="lazy" alt="The end of the burst: peel and pulp spread far, juice drawn out into streaks.">
+        </div>
+        <p class="fig-cap" id="stripCap" aria-live="polite"></p>
+        <p class="credit">Day 2 at capture quality: the shell (a side burst) and the grapefruit (a radial one), each at six values of Explosion.</p>
+      </div>
+      <div class="prose">
+        <h3>Side and radial</h3>
+        <p>A <strong>side</strong> burst blows out one side, in a direction the seed picks within 40° of the side the camera starts on, so the stream is always in view: the pieces facing it fly off in a stream, and the far side holds still. A <strong>radial</strong> burst throws everything out from the middle, filling and all.</p>
+        <p>Explosion, from 0 to 1, runs t from 0 to 0.6&nbsp;s of the burst, slowed down on screen. Because every pose is a straight line in t, each strip is one set of pieces at six times, not six simulations.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The tear · <b>2/fruit.js</b></div>
+      <h2>Tearing any surface</h2>
+      <p>The pieces are cells of a 3D Voronoi diagram evaluated on the surface itself, so the same code tears a sphere, a torus or Suzanne. Cell centres are spread by farthest-point sampling: scatter twelve candidate points per piece over the surface, weighted by area, then keep taking the candidate farthest from every centre chosen so far. That spaces them evenly without a grid look.</p>
+      <p>A plain Voronoi cuts dead-straight edges, which read as computer-cut. So each point is warped by smooth noise before it is compared with the centres, <code>q = p + 0.22 × noise(4p)</code>, and the edges become wandering tears. Obsidian splinters instead: distance along the direction away from the impact counts for less, so its cells stretch into shards radiating from where it was hit.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Fracturing a disc</h3>
+        <div class="seg" role="group" aria-label="Tear style" id="vPreset">
+          <button type="button" aria-pressed="false" data-w="0" data-s="1">Straight</button>
+          <button type="button" aria-pressed="true" data-w="0.22" data-s="1">Warped</button>
+          <button type="button" aria-pressed="false" data-w="0.05" data-s="0.3">Splinter</button>
+        </div>
+      </div>
+      <canvas id="voronoiCanvas" width="900" height="460" role="img" aria-label="A disc cut into Voronoi cells; warp makes the edges wander, splinter stretches the cells away from an impact point on the right."></canvas>
+      <div class="controls">
+        <label for="vN">Pieces <input id="vN" type="range" min="8" max="80" step="1" value="36"><output id="vNOut">36</output></label>
+        <label for="vW">Warp <input id="vW" type="range" min="0" max="0.3" step="0.01" value="0.22"><output id="vWOut">0.22</output></label>
+        <label for="vS">Splinter <input id="vS" type="range" min="0.3" max="1" step="0.01" value="1"><output id="vSOut">1.00</output></label>
+      </div>
+      <p class="fig-cap">Splinter (s) shrinks distance along ô, the direction from the impact to each centre: <code>d² = |q − c|² − (1 − s²)((q − c)·ô)²</code>. Obsidian uses s = 0.3 with a warp of only 0.05.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg" role="group" aria-label="Tear style">
+          <button type="button" aria-pressed="false" data-cap="Straight: a plain Voronoi on the surface; clean polygons.">Straight</button>
+          <button type="button" aria-pressed="true" data-cap="Warped (the default): the same cells with the point warped by noise first. The tears wander like broken shell.">Warped</button>
+          <button type="button" aria-pressed="false" data-cap="Splinter (obsidian's): cells drawn out toward the impact, so the pieces fan from it.">Splinter</button>
+        </div>
+        <div class="stack">
+          <img src="explainer/tear-straight.jpg" width="900" height="900" loading="lazy" alt="A burst just begun, its shell cut into straight-edged polygons.">
+          <img class="on" src="explainer/tear-warped.jpg" width="900" height="900" loading="lazy" alt="The same burst with wandering, irregular tears.">
+          <img src="explainer/tear-splinter.jpg" width="900" height="900" loading="lazy" alt="The same burst, its pieces drawn out and fanning from the impact.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 2, one seed just after the impact, its fracture settings swapped.</p>
+      </div>
+      <div class="prose">
+        <h3>Cutting the triangles</h3>
+        <p>Every vertex belongs to its nearest centre. A triangle whose corners share an owner goes whole to that piece. Where two owners meet, it is clipped where the difference of their squared distances crosses zero. Without the warp and splinter, that difference is linear in the point (the plane halfway between the two centres); with them it is nearly linear across one small triangle. So one interpolation along each edge finds the crossing, and the cut follows the tear rather than the mesh.</p>
+        <p>Both pieces compute exactly the same crossing point, because each edge's endpoints are always taken in a fixed order, so the tear is watertight. A triangle with three owners goes to the owner of its centre.</p>
+      </div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>A triangle on a boundary</h3></div>
+      <div class="scroll"><svg id="clipSvg" viewBox="0 0 760 280" role="img" aria-label="A triangle split by a cell boundary into a triangle for one piece and a quadrilateral for the other."></svg></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The pieces · <b>2/fruit.js</b></div>
+      <h2>Every piece has a thickness and torn walls</h2>
+      <p>Each piece gets an inner copy of its surface, pushed in by the subject's thickness and turned inside out. Every edge that belongs to only one polygon of the piece is a torn edge, and gets a wall joining the outer and inner copies. A value called <code>shell</code> runs from 1 on the outer skin to 0 on the inner one, across the wall, and the shader paints the layers from it: the outer colour wraps over the top of each wall as a thin rim, the inner colour fills the rest.</p>
+      <p>Each piece is stored about its own middle, so it spins in place. Its pattern is computed there too, so speckle and glands don't line up across a crack, which can't be seen once the pieces part.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>A piece in cross-section</h3>
+        <div class="controls"><label for="rimW">Rim <input id="rimW" type="range" min="0.05" max="0.8" step="0.01" value="0.35"><output id="rimWOut">0.35</output></label></div>
+      </div>
+      <div class="scroll"><svg id="shellSvg" viewBox="0 0 900 300" role="img" aria-label="A curved slab of shell with outer and inner surfaces and a torn wall; the outer colour wraps over the top of the wall as a rim band."></svg></div>
+      <p class="fig-cap">The layer mask is <code>smoothstep(1 − rim, 1 − 0.6 × rim, shell)</code>. The white shell uses a rim of 0.35 over a near-black inside.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg" role="group" aria-label="Shape">
+          <button type="button" aria-pressed="true" data-cap="Sphere: an icosphere, the shape most subjects are seen on.">Sphere</button>
+          <button type="button" aria-pressed="false" data-cap="Torus: little room inside, so its chunks of filling come out small.">Torus</button>
+          <button type="button" aria-pressed="false" data-cap="Rounded cube: every point moved to an inner box, then out along the way it faces, so the corners are exact eighth-spheres and the edges quarter-cylinders.">Cube</button>
+          <button type="button" aria-pressed="false" data-cap="Icosahedron, rounded by a soft maximum over its face normals: flat faces, softened corners.">Icosa</button>
+          <button type="button" aria-pressed="false" data-cap="Dodecahedron, rounded the same way.">Dodeca</button>
+          <button type="button" aria-pressed="false" data-cap="Suzanne, Blender's monkey head: the tear runs over ears, brow and snout like any other surface.">Suzanne</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/shape-sphere.jpg" width="900" height="900" loading="lazy" alt="A chocolate sphere just bursting, caramel showing in the cracks.">
+          <img src="explainer/shape-torus.jpg" width="900" height="900" loading="lazy" alt="A chocolate torus just bursting, its hole still open.">
+          <img src="explainer/shape-rounded-cube.jpg" width="900" height="900" loading="lazy" alt="A chocolate rounded cube seen corner-on, just bursting.">
+          <img src="explainer/shape-icosahedron.jpg" width="900" height="900" loading="lazy" alt="A chocolate rounded icosahedron, its triangular faces cracking apart.">
+          <img src="explainer/shape-dodecahedron.jpg" width="900" height="900" loading="lazy" alt="A chocolate rounded dodecahedron, its pentagonal faces cracking apart.">
+          <img src="explainer/shape-suzanne.jpg" width="900" height="900" loading="lazy" alt="Suzanne, the monkey head, in chocolate, face and both ears cracking apart.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 2, chocolate on each of the six shapes, a moment into the burst.</p>
+      </div>
+      <div class="prose">
+        <h3>Any shape</h3>
+        <p>Any mesh can burst if its triangles are small next to the tear's wander, since each triangle is cut by one straight segment. The six shapes, from a sphere to Suzanne, are all finely and evenly tessellated, each about the size of a unit sphere.</p>
+        <p>Suzanne has parts thinner than the skin. For every vertex the code finds the nearest surface behind it that faces the other way, and caps the thickness there at 0.45 of that gap, so the inner copy of an ear never pokes out of the other side.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The burst · <b>2/main.js</b></div>
+      <h2>A frozen moment is a straight line in time</h2>
+      <p>Each piece has a start, a velocity and a spin, and its pose at time t is <code>start + velocity × t</code>, turned by <code>spin × t</code> about its own random axis. Scrubbing is exact and free in both directions, and a seed always gives the same burst.</p>
+      <p>A piece's direction is the average normal of its surface, leaned away from the centre. In a side burst that direction is only a nudge: every piece is thrown mostly along the burst direction with a fixed lean down, which bunches them into one stream. There is no gravity; the lean keeps every path straight, so scrubbing stays exact. Speed and spin both scale with an energy that falls off with angle from the burst direction, so the far side keeps its place, unturned, while the near side streams away.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Scrub the burst</h3>
+        <div class="controls">
+          <button id="bPlay" type="button" aria-pressed="false">Play</button>
+          <label for="bT">Explosion <input id="bT" type="range" min="0" max="1" step="0.002" value="0.35"><output id="bTOut">0.35</output></label>
+          <div class="seg" role="group" aria-label="Burst type" id="bMode">
+            <button type="button" aria-pressed="true">Side</button>
+            <button type="button" aria-pressed="false">Radial</button>
+          </div>
+        </div>
+      </div>
+      <canvas id="burstCanvas" width="900" height="460" role="img" aria-label="The fractured disc's pieces flying apart, with spray drops stretched along their speed."></canvas>
+      <p class="fig-cap">The disc above (at its defaults), burst. Pieces fly at <code>(2 + 2r) × e</code> and spin at <code>(2 + 7r) × e</code>, with r random and e the energy (drawn at reduced distance and spin to stay in frame). In the radial burst, drops leave the torn edges and stretch along their velocity, which reads like a fast shutter without any motion blur.</p>
+    </div>
+    <div class="two">
+      <div class="fig">
+        <div class="fig-head"><h3>Side-burst energy</h3></div>
+        <svg id="energySvg" viewBox="-2 0 330 300" role="img" aria-label="Polar plot of energy against angle from the impact: full within about 45 degrees, falling to zero at about 96 degrees."></svg>
+        <p class="fig-cap"><code>e = clamp((cos θ + 0.1) / 0.8, 0, 1)^1.6</code>: full within 45° of the impact, nothing past 96°.</p>
+      </div>
+      <div class="prose">
+        <h3>Spray, chips and chunks</h3>
+        <p><strong>Drops</strong> and juice <strong>flecks</strong> start just under a torn edge and leave along its normal, so with no collisions anywhere they still squeeze out between the pieces rather than through them: mostly fine mist, a few fat drops; the smaller a drop, the faster it flies. Drops stretch along their speed and thin across it; flecks are little spindles that tumble.</p>
+        <p><strong>Chips</strong> are little two-tone slabs of skin, outer colour on top. About one in eighty is a big fast one. Their starting points are drawn against the burst energy, so a side burst sheds them from its impact side into its stream; obsidian draws them out into slivers.</p>
+        <p><strong>Chunks</strong> of filling, lumpy noise-displaced icospheres, start deep inside and fly slower than the skin, so the filling trails it.</p>
+        <p>Every particle comes from a seeded list in a fixed order and Spray shows the first part of it, so more spray adds particles without moving the ones already there.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The subjects · <b>2/subjects.js</b> · <b>2/materials.js</b></div>
+      <h2>A skin, a thickness and a filling</h2>
+      <p>A subject sets the skin's outside and inside, its thickness, the piece count, the burst type and the filling. It also picks the set: white for the fruit, egg, chocolate and porcelain, grey for the shell, dark for the bronze and the film, night for obsidian. Every pattern is procedural, in the shader.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg seg-wide" role="group" aria-label="Subject">
+          <button type="button" aria-pressed="true" data-cap="Shell: a matte white skin 7&nbsp;% of the radius thick, in 70 pieces, blown off one side of a dark glossy core that stays standing. Chips only.">Shell</button>
+          <button type="button" aria-pressed="false" data-cap="Grapefruit: glossy peel pitted with oil glands over a thick white pith that shows on every torn wall; 24 pieces, pulp chunks, juice drops and juice-sac flecks.">Grapefruit</button>
+          <button type="button" aria-pressed="false" data-cap="Porcelain: a glossy cobalt glaze with 1.6× the usual specular, over a cream biscuit; 36 pieces, hollow.">Porcelain</button>
+          <button type="button" aria-pressed="false" data-cap="Egg: a shell 2.5&nbsp;% of the radius thick, speckled brown outside and white inside; yolk chunks and drops.">Egg</button>
+          <button type="button" aria-pressed="false" data-cap="Chocolate: a glossy slab 12&nbsp;% of the radius thick, full of caramel.">Chocolate</button>
+          <button type="button" aria-pressed="false" data-cap="Bronze: worn, mottled metal outside; inside, rough dark corroded metal with patches of green verdigris that is no longer metallic.">Bronze</button>
+          <button type="button" aria-pressed="false" data-cap="Obsidian: black glass on a night set. The shader finds the torn walls as the only faces where shell changes across a pixel (fwidth) and burns them hottest; the inner faces only smoulder, and glowing cracks web the outside.">Obsidian</button>
+          <button type="button" aria-pressed="false" data-cap="Iridescent: a thin-film coating over a dark backing, its colour computed from the optics (below).">Iridescent</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/subj-shell.jpg" width="900" height="900" loading="lazy" alt="A white shell bursting off a dark core.">
+          <img src="explainer/subj-grapefruit.jpg" width="900" height="900" loading="lazy" alt="A grapefruit bursting into peel, pulp and juice.">
+          <img src="explainer/subj-porcelain.jpg" width="900" height="900" loading="lazy" alt="Cobalt-glazed porcelain bursting, cream inside.">
+          <img src="explainer/subj-egg.jpg" width="900" height="900" loading="lazy" alt="A speckled egg bursting, yolk flying.">
+          <img src="explainer/subj-chocolate.jpg" width="900" height="900" loading="lazy" alt="A chocolate bursting, caramel flying.">
+          <img src="explainer/subj-bronze.jpg" width="900" height="900" loading="lazy" alt="Aged bronze bursting, green verdigris inside.">
+          <img src="explainer/subj-obsidian.jpg" width="900" height="900" loading="lazy" alt="Black obsidian bursting, its cracks glowing orange, slivers streaming off.">
+          <img src="explainer/subj-iridescent.jpg" width="900" height="900" loading="lazy" alt="An iridescent coated sphere bursting, its pieces shifting colour.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 2, each subject on the sphere mid-burst.</p>
+      </div>
+      <div class="prose">
+        <h3>Light through the skin</h3>
+        <p>The grapefruit's pith and the egg's inner shell let the key light through: a face turned away from the light is still lit by it, shadowed as its other side would be, so a thin wall glows when the light is behind it. Chunks and drops do the same.</p>
+        <h3>Bumps from a height</h3>
+        <p>Citrus, egg, chocolate and bronze write a height, turned into a bumped normal from screen-space derivatives. The inner faces of the shell, fruit, porcelain, egg and chocolate get a fine grain and a faint sheen, like the soft inside of a peel. Chips a few pixels wide use a build of the same shader with every noise held at its mean and no bump, since their detail is smaller than a pixel. Obsidian's chips are the exception: each one glows, so they keep the full shader.</p>
+        <h3>No glass</h3>
+        <p>Translucency is the pipeline's diffuse back-lighting, obsidian's glow is emission and the film is a tint on the reflection; nothing is ray-traced or refracted.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The film · <b>2/materials.js</b></div>
+      <h2>Iridescence from real thin-film optics</h2>
+      <p>The iridescent subject is coated with a film of refractive index 1.38 over a base of index 2.6. It is 260 to 620&nbsp;nm thick: smooth noise on where each point sat on the whole object, so the bands run on across the cracks. Light reflects off the top of the film and off the base below it, and the two waves interfere: some wavelengths cancel, others add, and which ones depends on the thickness and the angle.</p>
+      <p>The shader computes it for 16 wavelengths from 400 to 700&nbsp;nm: the Fresnel amplitudes at both interfaces for both polarisations, the phase of the trip through the film, <code>4π × n × d × cos θ / λ</code> with θ the angle inside the film, and the Airy reflectance that sums every bounce inside the film. The spectrum is weighted by the CIE colour-matching functions (the eye's response to each wavelength) into a colour, and the face reflects like a metal of that colour: metalness 1 makes the colour the reflectance itself, so the environment and the key highlight both pick it up.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>What the film reflects</h3>
+        <div class="controls">
+          <label for="filmD">Thickness <input id="filmD" type="range" min="260" max="620" step="1" value="420"><output id="filmDOut">420 nm</output></label>
+          <label for="filmA">Angle <input id="filmA" type="range" min="0" max="85" step="1" value="20"><output id="filmAOut">20°</output></label>
+        </div>
+      </div>
+      <canvas id="filmCanvas" width="900" height="300" role="img" aria-label="A colour chart of thin-film reflection: thickness from 260 to 620 nanometres across, viewing angle from head-on to grazing down; click to pick a point."></canvas>
+      <div class="film-row">
+        <div class="scroll"><svg id="filmSpec" viewBox="0 0 640 200" role="img" aria-label="Reflectance of the film against wavelength at the chosen thickness and angle, over a rainbow strip."></svg></div>
+        <div class="film-swatch"><div id="filmSwatch"></div><span id="filmSwatchLab"></span></div>
+      </div>
+      <p class="fig-cap">Click the chart or move the sliders. Top: the film's colour across every thickness (left to right) and angle (top to bottom), normalised to the brightest. Below: the reflectance at each of the 16 wavelengths for the chosen point; the peaks and troughs slide as the film thickens or tilts, and the colour on the right is what they add up to. A ▲ marks a bar past the top of the scale.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The lens · <b>2/main.js</b></div>
+      <h2>Focusing on the burst</h2>
+      <p>Depth of field is the <a href="../modules/pipeline/explainer.html">shared pipeline's</a>: a fast tiled blur while the view moves and, once it holds still, frames rendered from across the lens and averaged for the exact blur. The pipeline's clock stays at 0 on day 2; only Explosion and Rotation change the frame, so pausing or setting Rotation to 0 lets the lens average build up. On screens with more than 1.25 device pixels per CSS pixel, day 2 renders at 1.25 and upscales temporally; there a still keeps the fast blur, converged by the upscaler's history and then held, instead of the lens average.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg" role="group" aria-label="Focus">
+          <button type="button" aria-pressed="true" data-cap="Focus 0: the near sphere and the front of the stream sharp, its tail soft.">Near</button>
+          <button type="button" aria-pressed="false" data-cap="Focus 1: the far end of the stream sharp, the sphere in front opened into a soft blur.">Far</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/dof-near.jpg" width="900" height="900" loading="lazy" alt="A burst focused on its nearest pieces.">
+          <img src="explainer/dof-far.jpg" width="900" height="900" loading="lazy" alt="The same burst focused on its farthest pieces.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 2 at full aperture, the stream running away from the camera, the lens average converged.</p>
+      </div>
+      <div class="prose">
+        <h3>Focus that follows the burst</h3>
+        <p>What day 2 adds is where to focus. Every frame it measures the distance to the centres of the nearest and the farthest piece of skin: Focus 0 puts the focal plane on the nearest, 1 on the farthest, so focus follows the burst as it spreads. Below 0 or above 1 it moves in front of the nearest piece or beyond the farthest.</p>
+        <p>Pieces and drops far out of focus open into soft discs of light, the way a real lens renders them; the chart below shows how big, for any focus and aperture.</p>
+      </div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Blur against distance</h3>
+      <div class="controls">
+        <label for="fF">Focus <input id="fF" type="range" min="-0.5" max="1.5" step="0.01" value="0.15"><output id="fFOut">0.15</output></label>
+        <label for="fA">Aperture <input id="fA" type="range" min="0" max="1" step="0.01" value="0.2"><output id="fAOut">0.20</output></label>
+      </div></div>
+      <svg id="focusSvg" viewBox="0 0 760 260" role="img" aria-label="Blur radius against distance from the camera, zero at the focal plane, with the span of the pieces marked."></svg>
+      <p class="fig-cap"><code>F = near + (far − near) × Focus</code> and the thin-lens circle of confusion, <code>blur(z) = 2.4&nbsp;% × Aperture × |1 − F / z|</code> of the image height (up to 4&nbsp;%), with z the depth, here for pieces 4.6 to 8.4 units away.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Using it</div>
+      <h2>Controls</h2>
+    </div>
+    <ul class="keys col">
+      <li>Drag to orbit, scroll or pinch to zoom.</li>
+      <li>The bar at the bottom rewinds, plays (a 4&nbsp;s replay), randomises and scrubs the burst.</li>
+      <li><b>Subject</b> and <b>Shape</b> pick the object. <b>Explosion</b>: how far into the burst. <b>Spray</b>: how many drops, juice flecks and chips fly.</li>
+      <li><b>Rotation</b>: how fast it turns. <b>Focus</b> and <b>Aperture</b>: the depth of field.</li>
+      <li><b>Auto change</b>: a new object every 10&nbsp;s (<b>Change every</b>, 5–60&nbsp;s), bursting over the first 60&nbsp;% and holding the rest.</li>
+      <li><b>R</b> picks a new object: subject, shape, seed and amount of spray. With Auto change on, it starts whole and bursts again; with it off, it shows a random moment of its burst.</li>
+      <li><b>Space</b> pauses, <b>F</b> fullscreen, <b>Tab</b> hides the panel and the bar, <b>P</b> saves a screenshot (<b>Shift+P</b> at 2×).</li>
+    </ul>
+    <div class="col prose">
+      <p>Every random choice comes from the seed: the cell centres, the burst direction, each piece's speed and spin, and the spray. The URL carries the seed and every panel setting that differs from what it gives, except Explosion, so a copied link rebuilds the same burst. Add <code>?explosion=0.4</code> by hand to open on one moment; with Auto change on, it holds until the next change.</p>
+    </div>
+  </section>
+
+  <footer class="col">
+    <div class="meta"><span><b>three.js</b> r187</span><span>no physics engine</span><span>desktop and phones</span><span>made in <b>Claude Code</b> with Opus 5.5</span></div>
+    Day 2 of <a href="../">Codevember 2026</a> by Jaume Sanchez Elias. Source in <span class="mono">2/</span> and <span class="mono">modules/suzanne/</span> of the <a href="https://github.com/spite/codevember-2026">codevember-2026 repository</a>; how it is lit and rendered is in the <a href="../modules/pipeline/explainer.html">pipeline explainer</a>.
+  </footer>
+</main>
+
+<script>
+(() => {
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const redrawers = [];
+  const onTheme = () => redrawers.forEach((f) => f());
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", onTheme);
+  new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // Canvas sized to its box at device pixel ratio; draw(ctx, w, h) in CSS pixels.
+  function fitCanvas(c, aspect, draw) {
+    const go = () => {
+      const w = c.clientWidth || 600, h = Math.round(w * (typeof aspect === "function" ? aspect(w) : aspect)), d = Math.min(2, devicePixelRatio || 1);
+      c.width = Math.round(w * d); c.height = Math.round(h * d); c.style.height = h + "px";
+      const ctx = c.getContext("2d"); ctx.setTransform(d, 0, 0, d, 0, 0); draw(ctx, w, h);
+    };
+    new ResizeObserver(() => requestAnimationFrame(go)).observe(c);
+    redrawers.push(go);
+    return go;
+  }
+
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const hex = (v) => { v = v.trim(); return [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)]; };
+  const mulberry = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // Value noise in [-1, 1] with smoothstep interpolation, as in fruit.js.
+  const vhash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return (((h ^ (h >>> 16)) >>> 0) / 4294967296) * 2 - 1; };
+  const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = vhash(xi, yi), b = vhash(xi + 1, yi), c = vhash(xi, yi + 1), d = vhash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+
+  /* ---------- Fracture model shared by the two disc figures ---------- */
+  const IMPACT = [1, 0];
+  function fracture(n, warp, s, res) {
+    const rnd = mulberry(7);
+    const cand = [];
+    while (cand.length < 12 * n) { const x = rnd() * 2 - 1, y = rnd() * 2 - 1; if (x * x + y * y <= 1) cand.push([x, y]); }
+    const C = [cand[0]], md = cand.map((p) => Math.hypot(p[0] - cand[0][0], p[1] - cand[0][1]));
+    while (C.length < n) { let bi = 0; for (let i = 1; i < cand.length; i++) if (md[i] > md[bi]) bi = i; const c = cand[bi]; C.push(c); for (let i = 0; i < cand.length; i++) md[i] = Math.min(md[i], Math.hypot(cand[i][0] - c[0], cand[i][1] - c[1])); }
+    const dirs = C.map((c) => { const dx = c[0] - IMPACT[0], dy = c[1] - IMPACT[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; });
+    const own = new Int16Array(res * res).fill(-1);
+    for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) {
+      const x = (i + 0.5) / res * 2 - 1, y = (j + 0.5) / res * 2 - 1;
+      if (x * x + y * y > 1) continue;
+      const qx = x + warp * vnoise(4 * x + 11, 4 * y), qy = y + warp * vnoise(4 * x, 4 * y + 23);
+      let best = 0, bd = 1e9;
+      for (let k = 0; k < n; k++) { const dx = qx - C[k][0], dy = qy - C[k][1], along = dx * dirs[k][0] + dy * dirs[k][1]; const d = dx * dx + dy * dy - (1 - s * s) * along * along; if (d < bd) (bd = d), (best = k); }
+      own[j * res + i] = best;
+    }
+    return { C, own, n, res };
+  }
+
+  // Narrow columns get a narrower viewBox, so a figure fits without scrolling and its text stays legible.
+  const narrow = (svg) => (svg.parentElement.clientWidth || 800) < 600;
+  const onWidth = (svg, draw) => { let was = null; new ResizeObserver(() => { const n = narrow(svg); if (n !== was) { was = n; draw(); } }).observe(svg.parentElement); };
+
+  /* ---------- Stacked and compared renders: no lightbox, they take their own clicks ---------- */
+  const unzoom = () => {
+    for (const img of document.querySelectorAll(".stack img, .cmp img")) {
+      img.classList.remove("zoomable"); img.removeAttribute("tabindex"); img.removeAttribute("role"); img.removeAttribute("title");
+    }
+  };
+  for (const box of document.querySelectorAll(".stack, .cmp")) box.addEventListener("click", (e) => e.stopPropagation(), true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", unzoom); else unzoom();
+
+  /* ---------- Segmented image sets ---------- */
+  for (const box of document.querySelectorAll("[data-swap]")) {
+    const btns = [...box.querySelectorAll(".seg button")], stacks = [...box.querySelectorAll(".stack")], cap = box.querySelector("[data-cap]:not(button)");
+    const pick = (i) => {
+      btns.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+      for (const st of stacks) [...st.children].forEach((im, j) => im.classList.toggle("on", i === j));
+      cap.textContent = btns[i].dataset.cap;
+      box.dataset.at = i;
+    };
+    btns.forEach((b, i) => b.addEventListener("click", () => pick(i)));
+    box.pick = pick;
+    pick(Math.max(0, btns.findIndex((b) => b.getAttribute("aria-pressed") === "true")));
+  }
+
+  /* ---------- Burst strip ---------- */
+  {
+    const steps = [...document.querySelectorAll("#stripStep button")], modes = [...document.querySelectorAll("#stripMode button")];
+    const imgs = [...document.querySelectorAll("#stripStack img")], cap = document.getElementById("stripCap"), play = document.getElementById("stripPlay");
+    const CAPS = [
+      ["0 %: whole. The pieces are all cut, but nothing has moved yet.", "6 %: the impact side is already breaking up into chips while the rest of the shell is still whole.", "15 %: pieces lift off the impact side, chips leave the tears.", "30 %: a stream sweeps off one side; the far side still holds.", "55 %: the stream spreads, the fastest pieces far out.", "100 %: the end of the burst, 0.6 s after the impact."],
+      ["0 %: whole.", "6 %: the peel splits all over at once.", "15 %: peel lifts in every direction, juice leaving the tears.", "30 %: pulp chunks trail the peel; the drops are drawn out by speed.", "55 %: a wide cloud of peel, pulp and juice.", "100 %: the end of the burst, 0.6 s after the impact."],
+    ].map((set) => set.map((t) => t.replace(/(\d) (%|s\b)/g, "$1\u00a0$2")));
+    let mode = 0, at = 3, timer = 0;
+    const show = () => {
+      steps.forEach((b, i) => b.setAttribute("aria-pressed", String(i === at)));
+      modes.forEach((b, i) => b.setAttribute("aria-pressed", String(i === mode)));
+      imgs.forEach((im, i) => im.classList.toggle("on", i === mode * 6 + at));
+      cap.textContent = CAPS[mode][at];
+    };
+    const stop = () => { clearInterval(timer); timer = 0; play.textContent = "Play"; play.setAttribute("aria-pressed", "false"); };
+    steps.forEach((b, i) => b.addEventListener("click", () => { stop(); at = i; show(); }));
+    modes.forEach((b, i) => b.addEventListener("click", () => { mode = i; show(); }));
+    play.addEventListener("click", () => {
+      if (timer) return stop();
+      play.textContent = "Stop"; play.setAttribute("aria-pressed", "true");
+      at = 0; show();
+      let k = 0; timer = setInterval(() => { k = (k + 1) % 8; if (k > 5) return; at = k; show(); }, 700);
+    });
+    show();
+  }
+
+  /* ---------- Voronoi figure ---------- */
+  {
+    const c = document.getElementById("voronoiCanvas"), nIn = document.getElementById("vN"), wIn = document.getElementById("vW"), sIn = document.getElementById("vS");
+    const draw = (ctx, w, h) => {
+      const n = +nIn.value, warp = +wIn.value, s = +sIn.value;
+      document.getElementById("vNOut").value = n; document.getElementById("vWOut").value = warp.toFixed(2); document.getElementById("vSOut").value = s.toFixed(2);
+      ctx.clearRect(0, 0, w, h);
+      const size = Math.min(h - 20, w * 0.6), res = hiRes ? Math.min(560, Math.round(size * Math.min(2, devicePixelRatio || 1))) : 300, F = fracture(n, warp, s, res);
+      const img = ctx.createImageData(res, res), base = hex(css("--panel")), ink = hex(css("--ink")), acc = hex(css("--accent")), sec = hex(css("--second"));
+      const rnd = mulberry(3), tints = Array.from({ length: n }, () => rnd());
+      for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) {
+        const o = (j * res + i) * 4, k = F.own[j * res + i];
+        if (k < 0) continue;
+        const edge = (i + 1 < res && F.own[j * res + i + 1] !== k && F.own[j * res + i + 1] >= 0) || (j + 1 < res && F.own[(j + 1) * res + i] !== k && F.own[(j + 1) * res + i] >= 0);
+        const t = tints[k], col = edge ? ink : [0, 1, 2].map((q) => acc[q] * (1 - t) + sec[q] * t * 0.35 + base[q] * t * 0.65);
+        img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+      }
+      const tmp = document.createElement("canvas"); tmp.width = res; tmp.height = res; tmp.getContext("2d").putImageData(img, 0, 0);
+      ctx.save(); ctx.beginPath(); ctx.arc(w / 2, 10 + size / 2, size / 2, 0, 7); ctx.clip();
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(tmp, w / 2 - size / 2, 10, size, size); ctx.restore();
+      ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(w / 2, 10 + size / 2, size / 2, 0, 7); ctx.stroke();
+      ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(w / 2 + size / 2, 10 + size / 2, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = css("--muted"); ctx.font = `400 12px ${css("--mono")}`; ctx.textAlign = "left";
+      ctx.fillText("impact", w / 2 + size / 2 + 10, 14 + size / 2);
+    };
+    let hiRes = true;
+    const go = fitCanvas(c, (w) => (w < 560 ? 0.65 : 0.5), draw);
+    let pend = 0; const later = () => { hiRes = false; cancelAnimationFrame(pend); pend = requestAnimationFrame(go); };
+    const sharp = () => { hiRes = true; cancelAnimationFrame(pend); pend = requestAnimationFrame(go); };
+    [nIn, wIn, sIn].forEach((e) => e.addEventListener("change", sharp));
+    const presets = [...document.querySelectorAll("#vPreset button")];
+    const markPreset = () => presets.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.w === +wIn.value && +b.dataset.s === +sIn.value)));
+    [nIn, wIn, sIn].forEach((e) => e.addEventListener("input", () => { markPreset(); later(); }));
+    presets.forEach((b) => b.addEventListener("click", () => { wIn.value = b.dataset.w; sIn.value = b.dataset.s; markPreset(); sharp(); }));
+  }
+
+  /* ---------- Clipping ---------- */
+  {
+    const svg = document.getElementById("clipSvg");
+    const draw = () => {
+      svg.textContent = "";
+      const ink = css("--ink"), acc = css("--accent"), sec = css("--second");
+      const P = [[90, 230], [330, 40], [420, 240]], f = [-0.6, 0.9, 0.4];
+      const cross = (a, b) => { const t = f[a] / (f[a] - f[b]); return [P[a][0] + (P[b][0] - P[a][0]) * t, P[a][1] + (P[b][1] - P[a][1]) * t]; };
+      const x01 = cross(0, 1), x02 = cross(0, 2);
+      el("path", { d: `M${P[0]} L${x01} L${x02} Z`, fill: sec, "fill-opacity": 0.55 }, svg);
+      el("path", { d: `M${x01} L${P[1]} L${P[2]} L${x02} Z`, fill: acc, "fill-opacity": 0.55 }, svg);
+      el("path", { d: `M${P[0]} L${P[1]} L${P[2]} Z`, fill: "none", stroke: ink, "stroke-width": 2 }, svg);
+      el("line", { x1: x01[0], y1: x01[1], x2: x02[0], y2: x02[1], stroke: ink, "stroke-width": 2.5, "stroke-dasharray": "5 4" }, svg);
+      P.forEach((p, i) => { el("circle", { cx: p[0], cy: p[1], r: 5, fill: ink }, svg); const t = el("text", { x: p[0] + (i === 0 ? -12 : i === 1 ? 10 : 0), y: p[1] + (i === 1 ? -8 : i === 2 ? 26 : 18), class: "t-ink", "text-anchor": ["end", "start", "middle"][i] }, svg); t.textContent = `f = ${f[i] > 0 ? "+" : ""}${f[i]}`; });
+      const lbl = (pts, t) => { const e = el("text", { x: pts.reduce((a, q) => a + q[0], 0) / pts.length, y: pts.reduce((a, q) => a + q[1], 0) / pts.length + 5, class: "t-ink", "text-anchor": "middle" }, svg); e.textContent = t; };
+      lbl([P[0], x01, x02], "B"); lbl([x01, P[1], P[2], x02], "A");
+      for (const x of [x01, x02]) el("circle", { cx: x[0], cy: x[1], r: 4, fill: "none", stroke: ink, "stroke-width": 2 }, svg);
+      const lab = (x, y, s, a = "start") => { const e = el("text", { x, y, class: "t", "text-anchor": a }, svg); e.textContent = s; };
+      const n = narrow(svg), lx = n ? 40 : 470, ly = n ? 300 : 70;
+      svg.setAttribute("viewBox", n ? "0 0 480 470" : "0 0 760 280");
+      [["f = distance² to B − distance² to A", 0], ["crossing at t = f_p / (f_p − f_q)", 22], ["piece B gets the triangle", 60], ["piece A gets the quadrilateral", 82], ["three owners: the whole triangle", 120], ["goes to the owner of its centre", 140]].forEach(([s, dy]) => lab(lx, ly + dy, s));
+    };
+    redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Shell cross-section ---------- */
+  {
+    const svg = document.getElementById("shellSvg"), rimIn = document.getElementById("rimW");
+    const OUT = "#e9e8e4";
+    let gid = 0;
+    const mixc = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; };
+    const draw = () => {
+      svg.textContent = "";
+      const rim = +rimIn.value; document.getElementById("rimWOut").value = rim.toFixed(2);
+      const ink = css("--ink"), muted = css("--muted"), acc = css("--accent"), IN = hex(css("--bg"))[0] < 80 ? "#3a3a40" : "#1b1b1e";
+      // A vertical gradient of the layer mask, shell 1 at the top.
+      const grad = `wall${++gid}`, defs = el("defs", {}, svg), lg = el("linearGradient", { id: grad, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      for (let i = 0; i <= 24; i++) { const sh = 1 - i / 24; el("stop", { offset: i / 24, "stop-color": mixc(IN, OUT, sstep(1 - rim, 1 - 0.6 * rim, sh)) }, lg); }
+      // the piece: a gently curved slab, thickness exaggerated
+      const x0 = 40, x1 = 430, T = 70, top = (x) => 70 + 0.00045 * (x - 235) ** 2;
+      let d = `M${x0},${top(x0)}`; for (let x = x0; x <= x1; x += 5) d += ` L${x},${top(x)}`;
+      for (let x = x1; x >= x0; x -= 5) d += ` L${x},${top(x) + T}`; d += " Z";
+      el("path", { d, fill: IN, stroke: ink, "stroke-width": 1.5 }, svg);
+      let sk = `M${x0},${top(x0)}`; for (let x = x0; x <= x1; x += 5) sk += ` L${x},${top(x)}`; for (let x = x1; x >= x0; x -= 5) sk += ` L${x},${top(x) + 5}`;
+      el("path", { d: sk + " Z", fill: OUT }, svg);
+      // the torn wall at the right end, coloured by the layer mask as shell runs 1 -> 0
+      const wy0 = top(x1);
+      el("rect", { x: x1 - 6, y: wy0, width: 6, height: T, fill: `url(#${grad})` }, svg);
+      // enlarged view of the wall
+      const n = narrow(svg), bx = n ? 40 : 560, bw = n ? 60 : 70, by = n ? 210 : 30, bh = 240;
+      svg.setAttribute("viewBox", n ? "0 0 480 470" : "0 0 900 300");
+      el("rect", { x: bx, y: by, width: bw, height: bh, fill: `url(#${grad})` }, svg);
+      el("rect", { x: bx, y: by, width: bw, height: bh, fill: "none", stroke: ink, "stroke-width": 1.5 }, svg);
+      if (!n) el("path", { d: `M${x1},${wy0} L${bx},${by} M${x1},${wy0 + T} L${bx},${by + bh}`, stroke: muted, "stroke-dasharray": "3 4", fill: "none" }, svg);
+      const yAt = (sh) => by + (1 - sh) * bh;
+      let prevTy = -1e9;
+      for (const [sh, lab] of [[1, "shell 1"], [1 - 0.6 * rim, "1 − 0.6·rim: solid outer above"], [1 - rim, "1 − rim: outer colour ends"], [0, "shell 0"]]) {
+        el("line", { x1: bx + bw, x2: bx + bw + 10, y1: yAt(sh), y2: yAt(sh), stroke: acc, "stroke-width": 1.5 }, svg);
+        const ty = Math.max(yAt(sh) + 4, prevTy + 14);
+        if (ty > yAt(sh) + 5) el("path", { d: `M${bx + bw + 10},${yAt(sh)} L${bx + bw + 13},${ty - 4}`, stroke: muted, fill: "none" }, svg);
+        const t = el("text", { x: bx + bw + 14, y: ty, class: "t" }, svg); t.textContent = lab;
+        prevTy = ty;
+      }
+      const lab = (x, y, s, a = "start") => { const e = el("text", { x, y, class: "t", "text-anchor": a }, svg); e.textContent = s; };
+      lab(x0, 46, "outer skin (shell = 1)");
+      lab(x0 + 10, top(x0 + 10) + T + 22, narrow(svg) ? "inner copy (shell = 0)" : "inner copy, pushed in by the thickness (shell = 0)");
+      lab(x1 - 4, wy0 - 18, "torn wall", "end");
+    };
+    rimIn.addEventListener("input", draw); redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Burst scrub ---------- */
+  {
+    const c = document.getElementById("burstCanvas"), tIn = document.getElementById("bT"), modeBtns = [...document.querySelectorAll("#bMode button")], play = document.getElementById("bPlay");
+    let side = true, sprites = null, drops = null;
+    const build = () => {
+      const res = 260, n = 36, F = fracture(n, 0.22, 1, res);
+      const acc = hex(css("--accent")), ink = hex(css("--ink")), pan = hex(css("--panel"));
+      const box = Array.from({ length: n }, () => [res, res, -1, -1, 0, 0, 0]);
+      for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) { const k = F.own[j * res + i]; if (k < 0) continue; const b = box[k]; b[0] = Math.min(b[0], i); b[1] = Math.min(b[1], j); b[2] = Math.max(b[2], i); b[3] = Math.max(b[3], j); b[4] += i; b[5] += j; b[6]++; }
+      const rnd = mulberry(11);
+      sprites = box.map((b, k) => {
+        if (b[6] === 0) return null;
+        const w = b[2] - b[0] + 1, h = b[3] - b[1] + 1, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        const g = cv.getContext("2d"), img = g.createImageData(w, h);
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+          const gi = b[0] + i, gj = b[1] + j; if (F.own[gj * res + gi] !== k) continue;
+          const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const x = gi + dx, y = gj + dy; return x < 0 || y < 0 || x >= res || y >= res || F.own[y * res + x] !== k; });
+          const col = edge ? ink : acc, o = (j * w + i) * 4;
+          img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+        const cx = b[4] / b[6], cy = b[5] / b[6], px = (cx / res) * 2 - 1, py = (cy / res) * 2 - 1;
+        const l = Math.hypot(px, py) || 1, d = [px / l, py / l];
+        return { cv, ox: b[0] - cx, oy: b[1] - cy, px, py, d, r1: rnd(), r2: rnd(), axis: rnd() < 0.5 ? -1 : 1 };
+      }).filter(Boolean);
+      drops = Array.from({ length: 220 }, () => { const s = sprites[Math.floor(rnd() * sprites.length)], r = rnd(); return { s, r, r2: rnd(), a: rnd() * Math.PI * 2, j: rnd() - 0.5 }; });
+    };
+    const SIDE = IMPACT;
+    const energy = (d) => side ? Math.pow(clamp01((d[0] * SIDE[0] + d[1] * SIDE[1] + 0.1) / 0.8), 1.6) : 1;
+    const draw = (ctx, w, h) => {
+      if (!sprites) build();
+      const ex = +tIn.value, t = ex * 0.6; document.getElementById("bTOut").value = ex.toFixed(2);
+      ctx.clearRect(0, 0, w, h);
+      const S = Math.min(w, h) * (side ? 0.32 : 0.2), cx = w * (side ? 0.36 : 0.5), cy = h * 0.46, px = S / 130;
+      const accent = css("--accent");
+      for (const dr of side ? [] : drops) {
+        const p = dr.s; if (t <= 0) continue;
+        const speed = 1 + 6.5 * Math.pow(dr.r, 2.2);
+        const dir = p.d;
+        const dl = Math.hypot(dir[0], dir[1]), vx = (dir[0] / dl + dr.j * 0.15) * speed, vy = (dir[1] / dl + dr.j * 0.15) * speed;
+        const x = cx + (p.px * 0.95 + vx * t) * S, y = cy + (p.py * 0.95 + vy * t) * S;
+        const size = (0.0025 + 0.03 * Math.pow(dr.r2, 4)) / Math.sqrt(speed / 2) * S * 2.2 + 0.8;
+        const stretch = 1 + speed * speed * 0.35 * Math.min(1, 8 * t);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(vy, vx)); ctx.fillStyle = accent; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.ellipse(0, 0, size * stretch, size / Math.pow(stretch, 0.25), 0, 0, 7); ctx.fill(); ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      for (const p of sprites) {
+        const e = energy(p.d), speed = (2 + 2 * p.r1) * e, spin = (2 + 7 * p.r2) * e * p.axis;
+        const dir = side ? [p.d[0] * 0.5 + SIDE[0] + 0.15, p.d[1] * 0.5 + SIDE[1] + 0.175] : p.d, dl = Math.hypot(dir[0], dir[1]);
+        const x = cx + (p.px + (dir[0] / dl) * speed * t * 0.55) * S, y = cy + (p.py + (dir[1] / dl) * speed * t * 0.55) * S;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(spin * t * 0.6); ctx.scale(px, px); ctx.imageSmoothingEnabled = true; ctx.drawImage(p.cv, p.ox, p.oy); ctx.restore();
+      }
+      ctx.fillStyle = css("--panel"); ctx.fillRect(0, h - 26, w, 26);
+      ctx.fillStyle = css("--muted"); ctx.font = `400 12px ${css("--mono")}`; ctx.textAlign = "left";
+      ctx.fillText(`t = ${t.toFixed(3)}   pose = start + velocity·t`, 12, h - 12);
+    };
+    const go = fitCanvas(c, (w) => (w < 560 ? 0.8 : 0.5), draw);
+    tIn.addEventListener("input", go);
+    redrawers.push(() => { sprites = null; go(); });
+    modeBtns.forEach((b, i) => b.addEventListener("click", () => { side = i === 0; modeBtns.forEach((o, j) => o.setAttribute("aria-pressed", String(i === j))); go(); }));
+    let raf = 0, last = 0;
+    const tick = (now) => { const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; let v = +tIn.value + dt / 4; if (v > 1) v = 0; tIn.value = v; go(); raf = requestAnimationFrame(tick); };
+    play.addEventListener("click", () => { if (raf) { cancelAnimationFrame(raf); raf = 0; play.textContent = "Play"; } else { last = 0; raf = requestAnimationFrame(tick); play.textContent = "Pause"; } play.setAttribute("aria-pressed", String(!!raf)); });
+  }
+
+  /* ---------- Energy polar ---------- */
+  {
+    const svg = document.getElementById("energySvg");
+    const draw = () => {
+      svg.textContent = "";
+      const acc = css("--accent"), line = css("--line"), muted = css("--muted"), ink = css("--ink");
+      const cx = 120, cy = 150, R = 120;
+      for (const r of [0.5, 1]) el("circle", { cx, cy, r: R * r, fill: "none", stroke: line }, svg);
+      let d = "";
+      for (let i = 0; i <= 360; i++) { const th = (i / 360) * 2 * Math.PI, e = Math.pow(clamp01((Math.cos(th) + 0.1) / 0.8), 1.6); d += (i ? "L" : "M") + (cx + Math.cos(th) * e * R).toFixed(1) + "," + (cy - Math.sin(th) * e * R).toFixed(1); }
+      el("path", { d: d + "Z", fill: acc, "fill-opacity": 0.25, stroke: acc, "stroke-width": 2.5 }, svg);
+      el("line", { x1: cx, y1: cy, x2: cx + R + 30, y2: cy, stroke: ink, "stroke-width": 1.5 }, svg);
+      el("path", { d: `M${cx + R + 30},${cy} l-10,-5 l0,10 Z`, fill: ink }, svg);
+      for (const [deg, lab] of [[45.6, "45°: full"], [95.7, "96°: none"]]) { const a = (deg * Math.PI) / 180; el("line", { x1: cx, y1: cy, x2: cx + Math.cos(a) * R, y2: cy - Math.sin(a) * R, stroke: muted, "stroke-dasharray": "3 3" }, svg); const e = el("text", { x: cx + Math.cos(a) * (R + 8), y: cy - Math.sin(a) * (R + 8), class: "t" }, svg); e.textContent = lab; }
+      const e = el("text", { x: cx + R + 34, y: cy + 4, class: "t" }, svg); e.textContent = "impact";
+    };
+    redrawers.push(draw); draw();
+  }
+
+  /* ---------- Thin film ---------- */
+  {
+    const c = document.getElementById("filmCanvas"), spec = document.getElementById("filmSpec"), dIn = document.getElementById("filmD"), aIn = document.getElementById("filmA");
+    const sw = document.getElementById("filmSwatch"), swLab = document.getElementById("filmSwatchLab");
+    const L = Array.from({ length: 16 }, (_, i) => 400 + 20 * i);
+    const g = (x, m, s1, s2) => { const t = (x - m) / (x < m ? s1 : s2); return Math.exp(-0.5 * t * t); };
+    const cie = (l) => [1.056 * g(l, 599.8, 37.9, 31) + 0.362 * g(l, 442, 16, 26.7) - 0.065 * g(l, 501.1, 20.4, 26.2), 0.821 * g(l, 568.8, 46.9, 40.5) + 0.286 * g(l, 530.9, 16.3, 31.1), 1.217 * g(l, 437, 11.8, 36) + 0.681 * g(l, 459, 26, 13.8)];
+    const CIE = L.map(cie), ysum = CIE.reduce((s, v) => s + v[1], 0);
+    const toRGB = (X, Y, Z) => [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z].map((v) => Math.max(0, v));
+    // Reflectance of the film at each wavelength, averaged over both polarisations.
+    const refl = (d, c1) => {
+      const n2 = 1.38, n3 = 2.6, s1 = Math.sqrt(1 - c1 * c1), c2 = Math.sqrt(1 - (s1 / n2) ** 2), c3 = Math.sqrt(1 - (s1 / n3) ** 2);
+      const rs12 = (c1 - n2 * c2) / (c1 + n2 * c2), rp12 = (n2 * c1 - c2) / (n2 * c1 + c2), rs23 = (n2 * c2 - n3 * c3) / (n2 * c2 + n3 * c3), rp23 = (n3 * c2 - n2 * c3) / (n3 * c2 + n2 * c3);
+      const airy = (a, b, cs) => (a * a + b * b + 2 * a * b * cs) / (1 + a * a * b * b + 2 * a * b * cs);
+      return L.map((l) => { const cs = Math.cos((4 * Math.PI * n2 * d * c2) / l); return 0.5 * (airy(rs12, rs23, cs) + airy(rp12, rp23, cs)); });
+    };
+    const film = (d, c1) => { const R = refl(d, c1); let X = 0, Y = 0, Z = 0; R.forEach((r, i) => { X += r * CIE[i][0]; Y += r * CIE[i][1]; Z += r * CIE[i][2]; }); return toRGB(X / ysum, Y / ysum, Z / ysum); };
+    const W = 180, H = 60, A0 = 85;
+    const cosAt = (deg) => Math.cos((deg * Math.PI) / 180);
+    let peak = 0; const vals = [];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const v = film(260 + (360 * i) / (W - 1), cosAt((A0 * j) / (H - 1))); vals.push(v); peak = Math.max(peak, ...v); }
+    const tone = (v) => v.map((q) => { const x = (q / peak) * 1.6; return Math.round(255 * Math.min(1, Math.pow((x / (1 + x)) * 1.6, 1 / 2.2))); });
+    const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
+    { const tc = tmp.getContext("2d"), img = tc.createImageData(W, H); vals.forEach((v, k) => { const o = k * 4, t = tone(v); img.data[o] = t[0]; img.data[o + 1] = t[1]; img.data[o + 2] = t[2]; img.data[o + 3] = 255; }); tc.putImageData(img, 0, 0); }
+    const PAD = 22;
+    const drawChart = (ctx, w, h) => {
+      const D = +dIn.value, Ag = +aIn.value;
+      ctx.clearRect(0, 0, w, h); ctx.imageSmoothingEnabled = true; ctx.drawImage(tmp, 0, 0, w, h - PAD);
+      const x = Math.max(9, Math.min(w - 9, ((D - 260) / 360) * w)), y = Math.max(9, Math.min(h - PAD - 9, (Ag / A0) * (h - PAD)));
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.stroke();
+      ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 8.5, 0, 7); ctx.stroke();
+      ctx.font = `400 12px ${css("--mono")}`; ctx.textAlign = "left"; ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 3;
+      ctx.fillText("0°", 6, 16); ctx.fillStyle = "#333"; ctx.shadowColor = "rgba(255,255,255,0.8)"; ctx.fillText(w < 420 ? "85°" : "85° grazing", 6, h - PAD - 6); ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+      ctx.fillStyle = css("--muted");
+      ctx.fillText("260 nm", 4, h - 6); ctx.textAlign = "right"; ctx.fillText("620 nm", w - 4, h - 6); ctx.textAlign = "center"; ctx.fillText(w < 420 ? "thickness →" : "film thickness →", w / 2, h - 6);
+    };
+    const drawSpec = () => {
+      const D = +dIn.value, Ag = +aIn.value;
+      document.getElementById("filmDOut").value = `${D} nm`; document.getElementById("filmAOut").value = `${Ag}°`;
+      const R = refl(D, cosAt(Ag)), rgb = tone(film(D, cosAt(Ag)));
+      sw.style.background = `rgb(${rgb.join(",")})`; swLab.textContent = `${D} nm, ${Ag}°`;
+      spec.textContent = "";
+      const n = narrow(spec), x1 = n ? 400 : Math.max(420, (spec.parentElement.clientWidth || 640) - 10), x0 = 46, yb = 150, yt = 14;
+      spec.setAttribute("viewBox", `0 0 ${x1 + 10} 200`);
+      const X = (l) => x0 + ((l - 390) / 320) * (x1 - x0), Y = (r) => yb - (r / 0.4) * (yb - yt);
+      for (const r of [0, 0.2, 0.4]) { el("line", { x1: x0, x2: x1, y1: Y(r), y2: Y(r), stroke: css("--line") }, spec); const e = el("text", { x: x0 - 6, y: Y(r) + 4, class: "t", "text-anchor": "end" }, spec); e.textContent = `${Math.round(r * 100)} %`; }
+      L.forEach((l, i) => {
+        const hue = toRGB(...CIE[i]), m = Math.max(...hue), col = `rgb(${hue.map((q) => Math.round(255 * Math.pow(q / m, 1 / 2.2))).join(",")})`;
+        el("rect", { x: X(l) - (n ? 6 : 8), y: Y(Math.min(0.4, R[i])), width: n ? 12 : 16, height: yb - Y(Math.min(0.4, R[i])), fill: col, stroke: css("--ink"), "stroke-opacity": 0.25 }, spec);
+        if (R[i] > 0.4) { const e = el("text", { x: X(l), y: Y(0.4) - 4, class: "t", "text-anchor": "middle" }, spec); e.textContent = "▲"; }
+      });
+      for (const l of [400, 500, 600, 700]) { const e = el("text", { x: X(l), y: yb + 18, class: "t", "text-anchor": "middle" }, spec); e.textContent = l; }
+      const e = el("text", { x: x1, y: yb + 40, class: "t", "text-anchor": "end" }, spec); e.textContent = "wavelength (nm)";
+    };
+    const go = fitCanvas(c, (w) => (w < 560 ? 0.55 : 0.33), drawChart);
+    const both = () => { go(); drawSpec(); };
+    [dIn, aIn].forEach((e) => e.addEventListener("input", both));
+    const pickAt = (ev) => { const r = c.getBoundingClientRect(), u = (ev.clientX - r.left) / r.width, v = (ev.clientY - r.top) / (r.height - PAD); dIn.value = Math.round(260 + 360 * clamp01(u)); aIn.value = Math.round(A0 * clamp01(v)); both(); };
+    let down = false;
+    c.addEventListener("pointerdown", (ev) => { if (ev.button !== 0) return; down = true; c.setPointerCapture(ev.pointerId); pickAt(ev); });
+    c.addEventListener("pointermove", (ev) => { if (down) pickAt(ev); });
+    for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) c.addEventListener(t, () => (down = false));
+    redrawers.push(drawSpec);
+    let specW = -1; new ResizeObserver(() => { const w = spec.parentElement.clientWidth; if (w !== specW) { specW = w; drawSpec(); } }).observe(spec.parentElement);
+  }
+
+  /* ---------- Focus and blur ---------- */
+  {
+    const svg = document.getElementById("focusSvg"), fIn = document.getElementById("fF"), aIn = document.getElementById("fA");
+    const draw = () => {
+      svg.textContent = "";
+      const Fv = +fIn.value, A = +aIn.value; document.getElementById("fFOut").value = Fv.toFixed(2); document.getElementById("fAOut").value = A.toFixed(2);
+      const acc = css("--accent"), muted = css("--muted"), line = css("--line"), sec = css("--second");
+      const near = 4.6, far = 8.4, F = near + (far - near) * Fv;
+      const n = narrow(svg), R = n ? 460 : 740;
+      svg.setAttribute("viewBox", n ? "0 0 480 270" : "0 0 760 260");
+      const blur = (z) => Math.min(0.04, 0.024 * A * Math.abs(1 - F / z));
+      let peak = 0; for (let i = 0; i <= 300; i++) peak = Math.max(peak, blur(2 + (10 * i) / 300));
+      const top = Math.min(0.04, Math.max(0.01, Math.ceil(peak * 100 - 1e-6) / 100));
+      const X = (z) => 60 + ((z - 2) / 10) * (R - 60), Y = (b) => 220 - (b / top) * 190;
+      for (let q = 0; q <= 4; q++) { const b = (top * q) / 4; el("line", { x1: 60, x2: R, y1: Y(b), y2: Y(b), stroke: line }, svg); const e = el("text", { x: 52, y: Y(b) + 4, class: "t", "text-anchor": "end" }, svg); e.textContent = `${+(b * 100).toFixed(2)} %`; }
+      for (const z of [2, 4, 6, 8, 10, 12]) { const e = el("text", { x: X(z), y: 240, class: "t", "text-anchor": "middle" }, svg); e.textContent = z; }
+      el("rect", { x: X(near), y: Y(top), width: X(far) - X(near), height: Y(0) - Y(top), fill: sec, "fill-opacity": 0.12 }, svg);
+      let d = ""; for (let i = 0; i <= 300; i++) { const z = 2 + (10 * i) / 300; d += (i ? "L" : "M") + X(z).toFixed(1) + "," + Y(blur(z)).toFixed(1); }
+      el("path", { d, fill: "none", stroke: acc, "stroke-width": 2.5 }, svg);
+      const right = X(F) > R - 130;
+      el("line", { x1: X(F), x2: X(F), y1: Y(0), y2: Y(top), stroke: muted, "stroke-dasharray": "3 3" }, svg);
+      const l1 = el("text", { x: right ? X(F) - 6 : X(F) + 6, y: Y(top * (n ? 0.78 : 0.93)), class: "t", "text-anchor": right ? "end" : "start" }, svg); l1.textContent = `focal plane ${F.toFixed(2)}`;
+      const l2 = el("text", { x: X(far) - 6, y: Y(top) + 16, class: "t", "text-anchor": "end" }, svg); l2.textContent = "pieces";
+      const l3 = el("text", { x: R, y: 256, class: "t", "text-anchor": "end" }, svg); l3.textContent = "distance from camera";
+    };
+    fIn.addEventListener("input", draw); aIn.addEventListener("input", draw); redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Sideways-scrolling figures: fade the edge they continue past ---------- */
+  for (const box of document.querySelectorAll(".scroll")) {
+    const mark = () => {
+      const max = box.scrollWidth - box.clientWidth;
+      box.classList.toggle("more-r", max > 2 && box.scrollLeft < max - 2);
+      box.classList.toggle("more-l", max > 2 && box.scrollLeft > 2);
+    };
+    box.addEventListener("scroll", mark, { passive: true });
+    new ResizeObserver(mark).observe(box);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../modules/theme.js"></script><script src="../modules/page.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Melt Drips</title>
+<meta name="description" content="How day 3 of Codevember 2026 melts an object: a field of soft bumps on its skin, blobs that walk the mesh, hanging pools shaped as real pendant drops, and a thin-film puddle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column in the day's studio grey; figures break out wider, each on its own "set" panel. */
+:root {
+  --bg: #d8d5cf;
+  --panel: #e7e4de;
+  --ink: #17161a;
+  --muted: #5c5852;
+  --line: #b9b4ab;
+  --candy: #a3121c;
+  --candy-soft: #c9454d;
+  --lacquer: #0b0b0c;
+  --wax: #d6c29c; --wax-ink: #17161a;
+  --mercury: #9ea3aa;
+  --blueberry: #2f5f9e;
+  --ground: #c9c5bd;
+  --accent: var(--candy); --second: var(--blueberry);
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Literata", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0e0f; --panel: #19191b; --ink: #ebe8e2; --muted: #a29e96; --line: #34332f;
+    --candy: #e2474f; --candy-soft: #f07a80; --lacquer: #050506; --wax: #d9c6a0; --wax-ink: #17161a; --mercury: #b9bdc3;
+    --blueberry: #6d9ad6; --ground: #232325; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0e0f; --panel: #19191b; --ink: #ebe8e2; --muted: #a29e96; --line: #34332f;
+  --candy: #e2474f; --candy-soft: #f07a80; --lacquer: #050506; --wax: #d9c6a0; --wax-ink: #17161a; --mercury: #b9bdc3;
+  --blueberry: #6d9ad6; --ground: #232325; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+main { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 72px; }
+.col { max-width: 680px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-weight: 800; font-size: clamp(44px, 9vw, 104px); letter-spacing: -0.035em; }
+h2 { font-weight: 700; font-size: clamp(28px, 4.4vw, 42px); letter-spacing: -0.02em; }
+h3 { font-weight: 700; font-size: 19px; letter-spacing: -0.005em; }
+p { margin: 0; }
+.prose { display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow b { color: var(--candy); font-weight: 600; }
+code, .mono { font-family: var(--mono); font-size: 0.84em; }
+code { background: color-mix(in srgb, var(--ink) 7%, transparent); padding: 0.08em 0.35em; border-radius: 3px; white-space: nowrap; }
+.nw { white-space: nowrap; }
+#walkSvg { display: block; margin: 0 auto; }
+.fig-cap { text-wrap: pretty; }
+a { color: var(--candy); }
+section { display: flex; flex-direction: column; gap: 24px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-top: 48px; }
+.hero .lede { font-size: 20px; line-height: 1.5; max-width: 34ch; }
+.hero-text { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.hero h1 .drip { color: var(--candy); }
+.hero figure { margin: 0; position: relative; }
+.hero img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 2px; }
+.hero figcaption { font: 400 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 400 13px/1.3 var(--mono); color: var(--muted); }
+.meta span b { color: var(--ink); font-weight: 600; }
+
+/* Figures */
+.fig { background: var(--panel); border-radius: 4px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.fig-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: baseline; }
+.fig-cap { font-size: 14.5px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
+.fig svg, .fig canvas { display: block; width: 100%; height: auto; max-width: 100%; }
+.scroll { overflow-x: auto; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; font: 400 13px/1.2 var(--mono); color: var(--muted); }
+.controls label { display: flex; gap: 10px; align-items: center; }
+.controls output { color: var(--ink); min-width: 4ch; font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: var(--candy); width: 160px; }
+button {
+  font: 600 13px/1 var(--mono); color: var(--bg); background: var(--ink); border: 0; border-radius: 3px;
+  padding: 9px 14px; cursor: pointer;
+}
+button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--candy); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 400 12.5px/1.2 var(--mono); color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid currentColor; vertical-align: middle; margin-right: 6px; }
+.readout { display: flex; flex-wrap: wrap; gap: 6px 22px; font: 400 13px/1.3 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.readout b { color: var(--ink); font-weight: 600; }
+.stage { color: var(--candy); font-weight: 600; }
+
+/* SVG text and strokes, from tokens */
+.t { font: 400 12px var(--mono); fill: var(--muted); }
+.t-ink { font: 600 12.5px var(--mono); fill: var(--ink); }
+.ink { stroke: var(--ink); }
+.muted-s { stroke: var(--muted); }
+.line-s { stroke: var(--line); }
+
+/* Bake diagram */
+.bake { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.bake-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bake-col h3 { font-size: 15px; }
+.pass { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 3px; background: var(--bg); font: 400 13px/1.2 var(--mono); }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.chip { font: 600 10.5px/1 var(--mono); padding: 4px 6px; border-radius: 2px; background: var(--candy); color: var(--bg); letter-spacing: 0.04em; }
+.chip.read { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.bake-src { padding: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--candy); font: 400 13px/1.45 var(--mono); }
+.bake-src b { color: var(--candy); }
+
+/* Table */
+table { border-collapse: collapse; width: 100%; font: 400 13.5px/1.35 var(--mono); font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+td b { color: var(--candy); }
+
+/* Finishes */
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.fact { background: var(--panel); border-radius: 4px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fact b { font: 700 15px/1.2 var(--display); }
+.fact span { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.fact code { font-size: 12.5px; }
+.formula { font: 400 14px/1.6 var(--mono); background: var(--panel); border-radius: 4px; padding: 14px 16px; overflow-x: auto; white-space: nowrap; }
+.formula .c { color: var(--muted); }
+footer { font: 400 13px/1.5 var(--mono); color: var(--muted); border-top: 1px solid var(--line); padding-top: 20px; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 24px; font-size: 15px; line-height: 1.45; margin: 0; padding: 0; list-style: none; }
+.keys li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.keys b { font: 600 13px/1 var(--mono); }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 28px; gap: 28px; }
+  .two, .bake { grid-template-columns: minmax(0, 1fr); }
+  .fig { padding: 16px; }
+  main { gap: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+/* Renders: segmented sets and drag-to-compare */
+.media { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; max-width: 560px; }
+.media-head { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.media-head .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.media-head .seg button { flex: none; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.media-head > button { flex: none; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 4px; background: var(--panel); align-self: flex-start; }
+.fig .seg { background: var(--bg); }
+.seg button { background: transparent; color: var(--muted); font-weight: 400; padding: 7px 11px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.stack { position: relative; border-radius: 2px; overflow: hidden; }
+.stack img { display: block; width: 100%; height: auto; }
+.stack img + img { position: absolute; inset: 0; }
+.stack img:not(.on) { opacity: 0; visibility: hidden; }
+.cmp { position: relative; border-radius: 2px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; --pos: 50%; }
+.cmp img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.cmp .before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.cmp .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
+.cmp:has(.handle:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cmp .handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+.cmp .handle::before { content: "◂ ▸"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1; font: 600 11px/1 var(--mono); color: #222; white-space: nowrap; }
+.cmp .tag { position: absolute; top: 10px; font: 600 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: rgb(0 0 0 / 0.45); padding: 5px 7px; border-radius: 2px; pointer-events: none; }
+.cmp .tag.l { left: 10px; }
+.cmp .tag.r { right: 10px; }
+
+figcaption, .credit { font: 400 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.pair > .prose, .pair > .fig { min-width: 0; }
+.seg.seg-wide { flex-wrap: wrap; overflow: visible; }
+.stack::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); pointer-events: none; }
+.scroll.more-r { mask-image: linear-gradient(to right, #000 82%, transparent); -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); }
+.scroll.more-l { mask-image: linear-gradient(to left, #000 82%, transparent); -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); }
+.scroll.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); }
+@media (max-width: 760px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .seg button { min-height: 40px; padding: 10px 12px; }
+  .media-head > button { min-height: 40px; }
+}
+@media (max-width: 540px) {
+  .media-head { flex-wrap: wrap; }
+  .media-head .seg { width: 100%; }
+  #dripStrip .media-head { flex-wrap: nowrap; }
+  #dripStrip .media-head .seg { width: auto; }
+}
+@media (max-width: 420px) {
+  .seg:not(.seg-wide) { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { flex: none; white-space: nowrap; padding: 10px 9px; }
+}
+@media (max-width: 760px) { code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="hero-text">
+      <div class="eyebrow"><a href="../">Codevember 2026</a> · <b>Day 3</b> · Melt</div>
+      <h1>How Melt <span class="drip">drips</span></h1>
+      <p class="lede">A floating object melts under a coat of liquid. Blobs seep out, run downhill and merge, hang from the underside as real pendant drops, pinch off and fall into a puddle. None of the liquid on the object is a fluid simulation.</p>
+      <a class="live" href="./">See it live <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.6-4.2a.6.6 0 0 0 0-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></a>
+    </div>
+    <figure>
+      <img width="1080" height="1080" src="explainer/hero.jpg" alt="A glossy red Suzanne monkey head melting in a grey studio." fetchpriority="high" decoding="async">
+      <figcaption>Suzanne in the Candy finish, drips running off its face and chin into a small puddle.</figcaption>
+    </figure>
+  </header>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The idea</div>
+      <h2>A coat of liquid that drips</h2>
+      <p>Hold on the object to grow a blob, or drag it to turn it: the liquid always runs toward the real down as the object rocks, tumbles or flips over.</p>
+      <p>The coat on the object has no mesh of its own and no fluid solver. The liquid is a field of soft bumps on the object's own surface, the blobs are points walking its mesh, the hanging pools are pendant-drop profiles solved from physics and grafted onto the skin, and the puddle is a thin film on a grid. Each new object opens already dripping, and it is lit and shaded by the <a href="../modules/pipeline/explainer.html">shared pipeline</a>.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg" role="group" aria-label="Time since the melt began">
+          <button type="button" aria-pressed="false" data-cap="Dry: just after M resets the melt, before anything seeps.">Dry</button>
+          <button type="button" aria-pressed="false" data-cap="Seeping: blobs swell out of the skin on top, facing the camera and the light.">Seeping</button>
+          <button type="button" aria-pressed="true" data-cap="Running: blobs slide downhill, merge and leave thinning trails.">Running</button>
+          <button type="button" aria-pressed="false" data-cap="Dripping: the liquid has gathered underneath into hanging pools that drip into the puddle.">Dripping</button>
+        </div>
+        <div class="stack">
+          <img src="explainer/melt-0.jpg" width="900" height="900" loading="lazy" alt="Suzanne in Blueberry, dry, its surface clean.">
+          <img src="explainer/melt-1.jpg" width="900" height="900" loading="lazy" alt="Blobs swelling out of the top of Suzanne's head and face.">
+          <img class="on" src="explainer/melt-2.jpg" width="900" height="900" loading="lazy" alt="Blobs running down Suzanne's face, leaving wet trails.">
+          <img src="explainer/melt-3.jpg" width="900" height="900" loading="lazy" alt="Drops hanging from Suzanne's cheek, ear and chin over a puddle on the floor.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 3, Suzanne in Blueberry from a reset of the melt, captured at four moments.</p>
+      </div>
+      <div class="prose">
+        <h3>What to watch</h3>
+        <p><strong>Pools</strong> hang where the liquid gathers on the underside, shaped by the equation for a real hanging drop.</p>
+        <p><strong>Drops</strong> pinch off with exactly the volume of the bulb, wobble as they fall and splat into the <strong>puddle</strong>.</p>
+        <p><strong>Blobs</strong> seep out on top and walk the mesh toward the real down, merging and leaving trails. They feed the pools.</p>
+        <p><strong>Finishes</strong> range from black lacquer to mercury and candle wax that glows where it is thin.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The pools · <b>3/pendants.js</b> · <b>3/dropShape.js</b></div>
+      <h2>A hanging pool is a real pendant drop</h2>
+      <p>Liquid that reaches a low point on the underside collects into a pool. There the skin, which elsewhere is only pushed out by the liquid's bumps (below), is remapped onto a lathe, a profile spun around the down axis, so the pool grows out of the skin with no seam: it is the skin.</p>
+      <p>The profile comes from physics. Surface tension pulls a hanging drop round and gravity drags it down; the balance is the Young–Laplace equation, where the curvature along the profile has to grow with depth by exactly the hydrostatic pressure. At load, the code integrates it from the drop's tip: for each root width it searches for the tip curvature that lands the profile exactly on the root. A small pool is a shallow lens on a wide root, and as it fills the root narrows and the drop becomes a pear, widest near its round bottom. Along that family the volume grows, peaks and falls: the peak is the largest drop that can hang. A viscous stretch, the neck and the fillet into the skin are added by hand.</p>
+    </div>
+    <div class="pair">
+      <div class="media" id="dripStrip">
+        <div class="media-head">
+          <button type="button" class="ghost" id="dripPlay" aria-pressed="false">Play</button>
+          <div class="seg" role="group" aria-label="Stage of the drip" id="dripStep">
+            <button type="button" aria-pressed="false">Lens</button><button type="button" aria-pressed="false">Pear</button><button type="button" aria-pressed="true">Full</button><button type="button" aria-pressed="false">Neck</button><button type="button" aria-pressed="false">Snap</button><button type="button" aria-pressed="false">Landing</button>
+          </div>
+        </div>
+        <div class="stack">
+          <img src="explainer/drip-0.jpg" width="900" height="900" loading="lazy" alt="A shallow lens of liquid on the tip of the heart.">
+          <img src="explainer/drip-1.jpg" width="900" height="900" loading="lazy" alt="The pool swelling into a pear.">
+          <img class="on" src="explainer/drip-2.jpg" width="900" height="900" loading="lazy" alt="A full drop hanging from the tip of the heart.">
+          <img src="explainer/drip-3.jpg" width="900" height="900" loading="lazy" alt="A thin neck forming above the bulb.">
+          <img src="explainer/drip-4.jpg" width="900" height="900" loading="lazy" alt="The drop falling just after the snap, a rounded nub left on the tip.">
+          <img src="explainer/drip-5.jpg" width="900" height="900" loading="lazy" alt="A drop touching down on the domed puddle, a small bead falling above it.">
+        </div>
+        <p class="fig-cap" id="dripCap" aria-live="polite"></p>
+        <p class="credit">Day 3, one pool on the tip of the heart through one cycle, and a drop landing in the puddle below.</p>
+      </div>
+      <div class="prose">
+        <h3>Letting go</h3>
+        <p>Each pool lets go somewhere between three quarters of and nearly all of the largest drop that can still hang, at a fill rate of its own, so neighbours never drip in step; past that largest drop, the equation has no hanging solution at all. Only in the last fraction of a second does a neck form, thin to a thread and snap.</p>
+        <p>The falling drop takes exactly the volume below the neck, so nothing pops, and the cone left behind recoils on a spring into a nub before the pool refills.</p>
+      </div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>One pool's life</h3>
+        <div class="controls">
+          <label for="life">Time <input id="life" type="range" min="0" max="1.3" step="0.002" value="0.97"></label>
+          <button id="lifePlay" type="button" aria-pressed="false">Play</button>
+        </div>
+      </div>
+      <div class="two">
+        <div class="scroll"><svg id="dropSvg" viewBox="0 0 520 420" role="img" aria-label="A hanging drop outline under a skin surface, growing from a lens to a pear, then necking, pinching off and falling."></svg></div>
+        <div class="prose" style="gap:14px">
+          <div class="readout"><span>Stage <b class="stage" id="dStage">full</b></span></div>
+          <div class="readout"><span>Volume <b id="dVol">–</b> ℓc³</span><span>Root width <b id="dRoot">–</b> ℓc</span><span>Of the largest drop <b id="dFill">–</b></span></div>
+          <p class="fig-cap">The outlines are the day's own, from its <code>dropShape.js</code>. Lengths are in capillary lengths ℓc = √(γ / ρg), the scale where surface tension and gravity balance. The profile is integrated from the tip with <code>dφ/ds = 2/b − z − sin φ / x</code>, where b is the tip's radius of curvature and z the height above the tip. Below, the family for the pool's final root: the dot is its volume.</p>
+          <svg id="dropStrip" viewBox="0 0 520 180" role="img" aria-label="Plot of drop volume against profile length for a fixed root: it rises to a peak, the largest drop that can hang, then falls; a band marks where pools let go and a dot tracks this pool."></svg>
+        </div>
+      </div>
+    </div>
+    <div class="pair">
+      <div class="media">
+        <div class="cmp" tabindex="-1">
+          <img src="explainer/wire-mesh.jpg" width="900" height="900" loading="lazy" alt="The melting object drawn as a wireframe, the hanging pool made of the body's own triangles.">
+          <img class="before" src="explainer/wire-shaded.jpg" width="900" height="900" loading="lazy" alt="The same frame shaded.">
+          <span class="tag l">Shaded</span><span class="tag r">Mesh</span>
+          <div class="handle" role="slider" tabindex="0" aria-label="Compare shaded and wireframe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+        </div>
+        <p class="credit">Day 3 with Wireframe on (W): the same frame shaded and as the displaced body mesh, the hanging pool made of the body's own triangles.</p>
+      </div>
+      <div class="prose">
+        <h3>No new vertices</h3>
+        <p>The hanging drop is drawn entirely with the body's existing vertices. Every vertex in a disc of skin around the low point is moved onto the drop's profile: near the centre to the tip, near the edge to the root, spread by surface area with extra weight on thin parts, sharp bends and the neck, so thin parts keep a few rings of vertices instead of tearing. Past the root, a skirt of vertices eases back onto the skin, which is what makes the join seamless.</p>
+        <p>A pool can only be as smooth as the vertices under it, so on load each triangle is split into four, with each new vertex on a curve through its corners' normals: the silhouette gets rounder, not just denser.</p>
+      </div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Skin vertices moved onto the profile</h3>
+        <div class="controls"><label for="mapT">Pull <input id="mapT" type="range" min="0" max="1" step="0.01" value="1"><output id="mapTOut">1.00</output></label></div>
+      </div>
+      <div class="scroll"><svg id="mapSvg" viewBox="0 0 760 360" role="img" aria-label="A row of evenly spaced skin vertices; as the pull increases the inner ones slide down onto the outline of a hanging drop, spaced by area, and the outer ones ease back onto the skin."></svg></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>Where pools form</b><span>A smooth surface is fitted to the skin under a gathering blob. Poor fits, in creases, ear rims and star valleys, are rejected, and the blob looks for a lower spot.</span></div>
+      <div class="fact"><b>Feeding</b><span>Liquid running down the body feeds the blob sitting over a pool, and the pool drains that blob as it fills. A pool that stops filling for a few seconds lets go if it holds at least three quarters of its release volume, or sinks back in. It also pulls back when its spot turns away from down, or when a drop from it would fall through the body.</span></div>
+      <div class="fact"><b>Drip length</b><span>Viscosity and Drip length stretch the part above the bulb at the same volume, so viscous drips hang as long fingers.</span></div>
+      <div class="fact"><b>Swing</b><span>The drop's axis turns most of the way from the skin's normal toward down, a moment late, so drops swing a little as the object turns.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The fall · <b>3/drops.js</b> · <b>3/puddle.js</b></div>
+      <h2>Drops wobble, fall and splat</h2>
+      <p>At the snap, an instanced sphere takes over: two half-ellipsoids around a shared equator, one reaching ahead along the velocity and one trailing behind. It leaves with the bulb's own proportions and velocity, so a swinging object flings its drops, then each half rings down on an underdamped spring to a round front and a speed-stretched back, keeping its volume. Now and then the thread sheds a small satellite droplet of its own.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Shape after release</h3></div>
+      <div class="scroll"><svg id="wobbleSvg" viewBox="0 0 760 240" role="img" aria-label="Plot of a falling drop's leading half-height over its first half second: an underdamped oscillation settling to 1."></svg></div>
+      <p class="fig-cap">How far the drop's leading half reaches, in multiples of its radius. It starts at about 1.1–1.4, from its own bulb's proportions (longer when viscous or with a long Drip length), and settles to 1, round. The drawings above the curve show the drop at a few moments.</p>
+    </div>
+    <div class="col prose">
+      <h3>The puddle is a thin film on a grid</h3>
+      <p>The floor puddle is a height field: liquid depth on a grid under the object. Each landing drop adds a splat of its exact volume and sends a splash ring across the surface. Liquid flows from deep cells to shallow ones, but only where the deeper side is above a pinning depth; below it the film stays put, so a pool spreads into a pancake with a fixed edge instead of smearing out. Film far from the middle drifts inward, so stray splats join one puddle, and once the drops stop it slowly soaks away.</p>
+      <p>The drawn surface is not the raw depth: it is turned into a plateau with a rounded rim, domed where a drop just landed, and read through a smooth spline so the outline curves. The splash rings are drawn, not simulated.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>A 1D slice of the puddle</h3>
+        <div class="controls"><button id="pDrip" type="button">Drip</button><button id="pAuto" type="button" class="ghost">Auto: on</button><span id="pState">spreading</span></div>
+      </div>
+      <canvas id="puddleCanvas" width="1000" height="260" aria-label="Cross-section of the puddle: drops splat in, the film spreads with a rounded edge, and soaks away after a pause."></canvas>
+      <p class="fig-cap">Height is exaggerated. The filled shape is the simulated depth; the line over it is the surface that gets drawn, a capped plateau with a rounded rim. The dotted line is the pinning depth: film above it flows, film below it stays. Press Drip to drop one in. The same rules run in the day in 2D.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The liquid · <b>3/field.js</b></div>
+      <h2>The liquid is a field of soft bumps</h2>
+      <p>Each blob is a small analytic kernel sitting on the surface: a bump with a centre, a size and a direction it is running in, blunt in front and drawn out and narrowed behind as it speeds up, so a runner tapers into its trail. Being a 3D volume, it would also lift the far side of a thin ear, so each vertex weighs it by how closely its normal faces the blob. Every vertex adds up the kernels near it and is pushed out by that height, leaning downhill so the coat looks heavy, and the main pass evaluates the same field per pixel, so the bumps stay smooth however close you get.</p>
+      <p>How the bumps combine decides whether they look like liquid. Adding them makes two blobs side by side stack into a lump; taking the larger leaves a crease where they meet. Melt uses a <em>p-norm</em>, <code>(h₁ᵖ + h₂ᵖ)^(1/p)</code> with p&nbsp;=&nbsp;2.5, between the two: neighbours fuse into one rounded bulge, and a blob that runs into another simply grows.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Two blobs meeting</h3>
+        <div class="controls">
+          <label for="kDist">Distance <input id="kDist" type="range" min="0" max="1.6" step="0.01" value="0.75"><output id="kDistOut">0.75</output></label>
+          <label for="kP">p <input id="kP" type="range" min="1" max="8" step="0.1" value="2.5"><output id="kPOut">2.5</output></label>
+        </div>
+      </div>
+      <div class="scroll"><svg id="kernelSvg" viewBox="0 0 760 240" role="img" aria-label="Cross-section of two bump kernels on a surface, comparing their sum, their maximum and their p-norm."></svg></div>
+      <div class="legend"><span style="color:var(--candy)"><i></i>p-norm (what Melt draws)</span><span style="color:var(--muted)"><i style="border-top-style:dashed"></i>sum</span><span style="color:var(--muted)"><i style="border-top-style:dotted"></i>max</span></div>
+      <p class="fig-cap">Each kernel is <code>k · (1 − s²)²</code>, with s the distance from its centre in units of its radius: a smooth top, a smooth edge, and exactly zero at its radius. At p&nbsp;=&nbsp;1 the p-norm is the sum; as p grows it approaches the max.</p>
+    </div>
+    <div class="col prose">
+      <p>In concave creases neighbouring normals converge, and a tall bump would fold the surface through itself. So each vertex knows how much room it has, and heights are soft-limited to it: small bumps pass unchanged and big ones level off before they fold.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The flow · <b>3/blobs.js</b> · <b>3/surfaceWalk.js</b> · <b>3/trails.js</b></div>
+      <h2>Blobs walk the mesh toward the real down</h2>
+      <p>Each blob is a point that walks across the surface mesh, triangle to triangle. Every step, gravity is turned into the object's own frame and projected onto the surface, so a blob slides downhill however the object is rocking, tumbling or flipped. Steep faces speed it up and flat ones stall it; weight grows with a blob's area, so big blobs win against the surface's grip and small ones stay put.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>One blob's run, side view</h3></div>
+      <div class="scroll"><svg id="runSvg" viewBox="0 0 760 420" role="img" aria-label="Side view of a rounded object: a blob seeps out near the top, runs down the side stretched along its path leaving a thinning trail, and collects into a hanging pool at the lowest point, where a drop forms."></svg></div>
+    </div>
+    <div class="col prose">
+      <h3>Where blobs seep</h3>
+      <p>A new blob picks a face at random, weighted by area, and keeps it with a probability that rises the more the face points up, toward the camera and toward the light, and when it is steep enough to run. So blobs seep on top, where they read best, and never underneath. Sizes vary widely, and one blob in five is boosted so a few dominate.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Seeping weight around the object</h3>
+        <div class="controls"><label for="seepEye">Camera <input id="seepEye" type="range" min="-180" max="180" step="1" value="0"><output id="seepEyeOut">0°</output></label></div>
+      </div>
+      <div class="scroll"><svg id="seepSvg" viewBox="0 0 760 320" role="img" aria-label="A round object in cross-section, its outline coloured by how likely a blob is to seep there: high on top, facing the camera and the light, zero underneath."></svg></div>
+      <p class="fig-cap">A cross-section with the key light at the upper left. Thicker, darker outline means more blobs, relative to the most likely spot. Move the camera and the seeping follows it.</p>
+    </div>
+    <div class="col prose">
+      <h3>Snapping back onto the surface</h3>
+      <p>A blob's position is a triangle and barycentric coordinates in it. To move, it adds its step in 3D and snaps the result back onto the mesh: from its last corner it walks greedily to whichever neighbouring vertex is closer to the target and keeps the closest point on the faces around it. Long moves are split into sub-steps shorter than half an edge, so each projection only has to search the faces around its last corner and lands on the right one.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>One move, snapped back onto the surface</h3>
+        <div class="controls"><label for="walkSteps">Sub-steps <input id="walkSteps" type="range" min="1" max="8" step="1" value="4"><output id="walkStepsOut">4</output></label></div>
+      </div>
+      <div class="scroll"><svg id="walkSvg" viewBox="0 0 760 300" role="img" aria-label="A strip bent over a rounded edge, seen from the side; a straight move leaves the surface, and sub-steps that each snap back onto it follow the bend further than one long step."></svg></div>
+      <p class="fig-cap">The dashed line is the raw 3D move. Each sub-step walks from its last corner to the nearest vertex and keeps the closest point on the faces around it. One long step cuts the corner and lands short (the grey ring); sub-steps follow the bend.</p>
+    </div>
+    <div class="col prose">
+      <h3>The object keeps moving</h3>
+      <p>Rock tilts the object back and forth about an axis that slowly precesses, so the lowest point traces a rosette over the underside and drips keep forming in new places. Tumble instead rolls it over slowly and steadily, so down sweeps the whole object, and Flip (T) turns it over in one move. Dragging turns it like a trackball, and letting go throws it spinning. Blobs only ever see gravity in the object's frame, so none of this motion needs special handling.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Where "down" wanders over the object</h3>
+        <div class="controls"><button id="rockMode" type="button" class="ghost">Motion: Rock</button></div>
+      </div>
+      <div class="scroll"><svg id="rockSvg" viewBox="0 0 760 330" role="img" aria-label="The path of world down in the object's frame over 200 seconds, seen from below: a rosette around the bottom of the object for Rock, a full circle for Tumble."></svg></div>
+      <p class="fig-cap">World down in the object's own frame over 200&nbsp;s, seen from below; the dot is where it ends, and dashes mark where it passes over the top half. Drips form where this path lingers. Spin turns the object about the vertical, which leaves down where it is in the object's frame: only Rock's tilt moves it, or Tumble's roll.</p>
+    </div>
+    <div class="col prose">
+      <h3>Trails are chains of thin film</h3>
+      <p>A running blob stretches along its path and drops points behind its tail: a polyline of thin film whose volume is taken out of the blob, so a long run uses it up. Each point thins over a few seconds and trails shorten from the old end as they heal. Trails join the same field, so a trail flows into the blob that left it without a seam, and runners are pulled into existing trails, so later blobs follow earlier paths.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Cross-sections: a blob and its trail</h3></div>
+      <div class="scroll"><svg id="filmSvg" viewBox="0 0 760 220" role="img" aria-label="Cross-sections of a rounded blob kernel and the low flat-topped trail film beside it."></svg></div>
+      <p class="fig-cap">The film is <code>th · (1 − r⁴/w⁴)²</code>: low and flat-topped, unlike the blob's rounded <code>(1 − s²)²</code>. Small blobs sit flatter for their size, so beads never look like pimples. Side-by-side trails combine with a softer p-norm, so they fill in to a sheet.</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>Merging</b><span>Touching blobs pull together, and the smaller glides into the bigger, handing over volume and momentum. A held blob and a blob with a pool always survive.</span></div>
+      <div class="fact"><b>Spilling</b><span>A blob stalled in a shallow dip probes points around its rim and steers to the lowest, so it can climb out.</span></div>
+      <div class="fact"><b>Healing</b><span>A blob that gets too small or stays stuck too long sinks back into the skin, its height falling faster than its footprint.</span></div>
+      <div class="fact"><b>Your blobs</b><span>A tap adds a medium blob and a hold grows one. A hold on the underside keeps feeding its pool, so it drips steadily for as long as you hold.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The look · <b>3/materials.js</b> · <b>3/reflectionEnv.js</b></div>
+      <h2>Five finishes, one material</h2>
+      <p>The body, the drops and the puddle share one set of look uniforms and shading code. A finish sets the colour, the roughness dry and wet, metalness and specular strength, so wet areas where fresh melt runs are glossier than dry ones.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg" role="group" aria-label="Finish">
+          <button type="button" aria-pressed="true" data-cap="Lacquer: near-black and very glossy; small cards in its reflections make every bump catch a highlight while flat faces stay black.">Lacquer</button>
+          <button type="button" aria-pressed="false" data-cap="Blueberry: a satin skin that turns glossy where fresh melt runs.">Blueberry</button>
+          <button type="button" aria-pressed="false" data-cap="Candy: glossy red throughout.">Candy</button>
+          <button type="button" aria-pressed="false" data-cap="Mercury: a mirror metal; dark flags at the sides of the studio give it its edges.">Mercury</button>
+          <button type="button" aria-pressed="false" data-cap="Wax: matte where dry, glossy where it runs; thin parts glow when lit from behind (below).">Wax</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/finish-lacquer.jpg" width="900" height="900" loading="lazy" alt="Suzanne melting in the Lacquer finish, glossy black.">
+          <img src="explainer/finish-blueberry.jpg" width="900" height="900" loading="lazy" alt="Suzanne melting in the Blueberry finish, satin blue with glossy runs.">
+          <img src="explainer/finish-candy.jpg" width="900" height="900" loading="lazy" alt="Suzanne melting in the Candy finish, glossy red.">
+          <img src="explainer/finish-mercury.jpg" width="900" height="900" loading="lazy" alt="Suzanne melting in the Mercury finish, a mirror metal.">
+          <img src="explainer/finish-wax.jpg" width="900" height="900" loading="lazy" alt="Suzanne melting in the Wax finish, pale cream.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 3, one melt on Suzanne, its finish swapped.</p>
+      </div>
+      <div class="prose">
+        <h3>Reflections from a softbox</h3>
+        <p>Diffuse light, the key and the shadows come from the pipeline's studio environment. Reflections use a separate analytic softbox studio baked to a cube map: a floor graded into a wall, a key softbox, a rim strip behind and dark flags at the sides that give metal its edges. Lacquer adds small reflection-only cards, so every bump catches a highlight, and the dark set adds tall strip lights that draw an edge down every run.</p>
+        <p>Contact shadows come from the pipeline's sphere occluders: one sphere for the body, plus the largest hanging pools and the falling drops, darken the floor and the puddle beneath them.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The wax · <b>3/materials.js</b></div>
+      <h2>Wax needs light to get inside</h2>
+      <p>Plain diffuse shading makes wax look like plaster. Real wax scatters light under its surface, which shows in three ways, and the Wax finish fakes each one in <code>waxScatterLight()</code>.</p>
+      <p><strong>Light wraps past the shadow line.</strong> Part of the diffuse light uses a wrapped falloff, <code>(n·l + w) / (1 + w)²</code>, so it keeps going past where the surface turns away. Red travels furthest through wax, so w is widest for red, and the shadow side turns warm instead of grey.</p>
+      <p><strong>Thin parts glow.</strong> Where the surface turns away from the light, the shader sphere-traces the object's distance field toward the light to find how much wax the light crossed, and lets through <code>e^(−t/d)</code> of it, where d is how far light gets through wax, longest for red. The trace runs through the baked distance grid of the rest shape, with the coat's height added on top. Ears and thin rims light up from behind; falling drops and the puddle aren't traced but get a small fixed thickness, so they always glow a little.</p>
+      <p><strong>Fine bumps blur.</strong> The scattered light uses the smooth normal, the way scattering softens small detail, so the dimpled dry surface shows mostly in the highlights.</p>
+    </div>
+    <div class="two">
+      <div class="fig">
+        <div class="fig-head"><h3>Diffuse and scattering</h3>
+          <div class="controls"><label for="waxL">Light <input id="waxL" type="range" min="-170" max="170" step="1" value="-115"><output id="waxLOut">−115°</output></label></div>
+        </div>
+        <canvas id="waxCanvas" width="760" height="380" aria-label="Two wax spheres lit from the side: plain diffuse on the left, with wrapped red-shifted scattering and edge glow on the right."></canvas>
+        <p class="fig-cap">Turn the light behind the spheres: the wrapped red falloff carries past the shadow line and the rim glows where light comes through.</p>
+      </div>
+      <div class="fig">
+        <div class="fig-head"><h3>Measuring thickness</h3></div>
+        <svg id="thickSvg" viewBox="0 0 420 380" role="img" aria-label="A shape cut in half; from a point on its shadowed side, circles step through the inside toward the light, each as large as the distance to the surface, until the ray exits."></svg>
+        <p class="fig-cap">Each circle is as large as the distance to the nearest surface, so the trace can never step outside. Its length t through the wax sets how much of the key light comes through.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The object · <b>3/tools/sdf.mjs</b> · <b>3/tools/bake.mjs</b></div>
+      <h2>A shape is a distance field, meshed once</h2>
+      <p>Each shape starts as a signed distance function: negative inside, positive outside, zero on the surface. An offline script samples it on a grid and builds a mesh with <em>surface nets</em>: every grid cell the surface passes through gets one vertex, at the average of where the surface crosses the cell's edges, then snapped onto the surface and smoothed. Suzanne is the exception: it isn't baked from a distance function but is Blender's low-poly monkey head, Loop-subdivided when the page loads, before the split described in the pools section.</p>
+      <p>The bake also keeps a coarse grid of distances to the mesh. The page uses it to pick the object under your pointer, to check a drop won't fall through the body, and to measure how thick the object is for the Wax finish.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg seg-wide" role="group" aria-label="Shape">
+          <button type="button" aria-pressed="true" data-cap="Suzanne, Blender's monkey head.">Suzanne</button>
+          <button type="button" aria-pressed="false" data-cap="Heart: two round cones from the lobes down to the tip, blended and flattened; its tip holds one big pool.">Heart</button>
+          <button type="button" aria-pressed="false" data-cap="Blob: four spheres melted together with a smooth minimum.">Blob</button>
+          <button type="button" aria-pressed="false" data-cap="Sphube: between a sphere and a cube.">Sphube</button>
+          <button type="button" aria-pressed="false" data-cap="Torus: a ring; with the knot, one of the two shapes with a hole.">Torus</button>
+          <button type="button" aria-pressed="false" data-cap="Knot: a trefoil tube, found by searching for the nearest point on its curve.">Knot</button>
+          <button type="button" aria-pressed="false" data-cap="Star: pools hang from the arms and points; the deep valleys between them are ruled out.">Star</button>
+          <button type="button" aria-pressed="false" data-cap="Icosahedron: a smooth maximum over its face planes, so the edges come out rounded.">Icosa</button>
+          <button type="button" aria-pressed="false" data-cap="Dodecahedron: the same smooth maximum over twelve faces.">Dodeca</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/shape-suzanne.jpg" width="900" height="900" loading="lazy" alt="Suzanne melting in Candy red.">
+          <img src="explainer/shape-heart.jpg" width="900" height="900" loading="lazy" alt="A heart melting in Candy red.">
+          <img src="explainer/shape-blob.jpg" width="900" height="900" loading="lazy" alt="A blob of merged spheres melting in Candy red.">
+          <img src="explainer/shape-sphube.jpg" width="900" height="900" loading="lazy" alt="A sphube melting in Candy red.">
+          <img src="explainer/shape-torus.jpg" width="900" height="900" loading="lazy" alt="A torus melting in Candy red.">
+          <img src="explainer/shape-knot.jpg" width="900" height="900" loading="lazy" alt="A trefoil knot melting in Candy red.">
+          <img src="explainer/shape-star.jpg" width="900" height="900" loading="lazy" alt="A star melting in Candy red.">
+          <img src="explainer/shape-icosahedron.jpg" width="900" height="900" loading="lazy" alt="A rounded icosahedron melting in Candy red.">
+          <img src="explainer/shape-dodecahedron.jpg" width="900" height="900" loading="lazy" alt="A rounded dodecahedron melting in Candy red.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 3, the nine shapes in Candy, twelve seconds into the melt.</p>
+      </div>
+      <div class="fig">
+        <div class="fig-head"><h3>Surface nets in 2D</h3>
+          <div class="controls"><label for="sdfRes">Grid <input id="sdfRes" type="range" min="8" max="40" step="1" value="18"><output id="sdfResOut">18</output></label></div>
+        </div>
+        <canvas id="sdfCanvas" width="1000" height="420" aria-label="A 2D distance field of three merged circles, with contour lines, grid dots coloured by sign, and the mesh outline built by surface nets."></canvas>
+        <div class="legend"><span style="color:var(--candy)"><i></i>mesh (one vertex per crossed cell)</span><span style="color:var(--muted)"><i style="border-top-style:dotted"></i>distance contours</span><span>● inside · ○ outside</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Under the hood · <b>3/bake.js</b> · <b>3/main.js</b></div>
+      <h2>Compute the surface once, read it everywhere</h2>
+      <p>The pipeline draws the object in several passes: the shadow map, a depth-and-velocity prepass, a second prepass for motion blur and the lit main pass, and both prepasses also need a previous pose: six evaluations of the melt field per vertex per frame. Instead a small pass draws the body's vertices as points into four float textures (this frame's offset and its normal, last frame's offset and the motion-blur shutter's), and every other pass reads its vertex's texel. Only the main pass evaluates the field again, per pixel, for the smooth normal.</p>
+      <p>To keep each vertex from testing every blob and trail, the CPU sorts them into a small grid over the object each frame, and the shader reads only its cell's list. While paused, a frame where nothing has changed (the melt, the shape, its pose, the panel) skips the grid, the pool, drop and puddle uploads and the bake, and reuses the textures already in place.</p>
+      <p>The simulation runs at a fixed 60 steps a second whatever the display rate, and each frame draws the state blended between the last two steps, so motion stays smooth on any screen. A new shape is warmed up for six simulated seconds with a fixed gravity, light and camera, so a seeded link opens the same way at any window size; after that the live camera steers where blobs seep.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Using it</div>
+      <h2>Controls</h2>
+    </div>
+    <ul class="keys col">
+      <li>Hold on the object to grow a blob; a tap drops a medium one. A hold on the underside grows a pool and keeps it dripping.</li>
+      <li>Drag the object to turn it and let go to throw it; drag off the object to orbit; scroll or pinch to zoom.</li>
+      <li><b>Shape</b>: one of nine shapes. <b>Finish</b>: one of five materials.</li>
+      <li><b>Amount</b>: how many blobs, and how fast pools are fed. <b>Viscosity</b> slows everything, and drops pinch more slowly and hang longer.</li>
+      <li><b>Size</b> scales blobs and drops; <b>Drip length</b> stretches the hanging drops.</li>
+      <li><b>Motion</b>: Rock, Tumble or Still; <b>Spin</b> turns Rock and Tumble about the vertical. <b>Height</b> raises the object above the floor.</li>
+      <li><b>Set</b>: a light or dark studio. <b>Reflections</b>: auto (the finish's own), a softbox, an HDR photo or the lit studio.</li>
+      <li><b>M</b> resets the melt, <b>T</b> turns the object over, <b>W</b> toggles wireframe.</li>
+      <li><b>Auto change</b>: a new shape, finish, studio and melt every 15&nbsp;s without input (<b>Change every</b>, <span class="nw">5–60&nbsp;s</span>).</li>
+      <li><b>R</b> randomises, <b>Space</b> pauses, <b>F</b> toggles fullscreen, <b>Tab</b> hides the panel, <b>P</b> saves a screenshot (<b>Shift+P</b> at 2×).</li>
+    </ul>
+    <div class="col prose">
+      <p>Phones get a lighter tier: a smaller body mesh, fewer blobs, trails, pools and drops, a smaller puddle grid and no motion blur. The low tier, picked from Quality in the Rendering section, also skips the 1:4 split and the per-pixel normal. On high-DPR screens the pipeline renders at most 1.25 pixels per CSS pixel and upscales the frame temporally.</p>
+    </div>
+  </section>
+
+  <footer class="col">
+    <div class="meta"><span><b>three.js</b> r187</span><span>no fluid solver</span><span>desktop and phones</span><span>made in <b>Claude Code</b> with Opus 5.5</span></div>
+    Day 3 of <a href="../">Codevember 2026</a> by Jaume Sanchez Elias. Source in <span class="mono">3/</span> of the <a href="https://github.com/spite/codevember-2026/tree/main/3">codevember-2026 repository</a>; how it is lit and rendered is in the <a href="../modules/pipeline/explainer.html">pipeline explainer</a>.
+  </footer>
+</main>
+
+
+<script>
+(() => {
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const redrawers = [];
+  const onTheme = () => redrawers.forEach((f) => f());
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", onTheme);
+  new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // Canvas sized to its box at device pixel ratio; draw(ctx, w, h) in CSS pixels. aspect may be a function of the width.
+  function fitCanvas(c, aspect, draw) {
+    let w = 0, h = 0, d = 1;
+    const paint = () => { const ctx = c.getContext("2d"); ctx.setTransform(d, 0, 0, d, 0, 0); draw(ctx, w, h); };
+    const go = () => {
+      w = c.clientWidth || 600; h = Math.round(w * (typeof aspect === "function" ? aspect(w) : aspect)); d = Math.min(2, devicePixelRatio || 1);
+      c.width = Math.round(w * d); c.height = Math.round(h * d); c.style.height = h + "px";
+      paint();
+    };
+    new ResizeObserver(() => requestAnimationFrame(go)).observe(c);
+    redrawers.push(go);
+    go.paint = paint;
+    return go;
+  }
+
+  // Narrow columns get a narrower viewBox, so a figure fits without scrolling and its text stays legible.
+  const narrow = (svg) => (svg.parentElement.clientWidth || 800) < 600;
+  const onWidth = (svg, draw) => { let was = null; new ResizeObserver(() => { const n = narrow(svg); if (n !== was) { was = n; draw(); } }).observe(svg.parentElement); };
+
+  /* ---------- Stacked and compared renders: no lightbox, they take their own clicks ---------- */
+  const unzoom = () => {
+    for (const img of document.querySelectorAll(".stack img, .cmp img")) {
+      img.classList.remove("zoomable"); img.removeAttribute("tabindex"); img.removeAttribute("role"); img.removeAttribute("title");
+    }
+  };
+  for (const box of document.querySelectorAll(".stack, .cmp")) box.addEventListener("click", (e) => e.stopPropagation(), true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", unzoom); else unzoom();
+
+  /* ---------- Segmented image sets ---------- */
+  for (const box of document.querySelectorAll("[data-swap]")) {
+    const btns = [...box.querySelectorAll(".seg button")], stacks = [...box.querySelectorAll(".stack")], cap = box.querySelector("[data-cap]:not(button)");
+    const pick = (i) => {
+      btns.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+      for (const st of stacks) [...st.children].forEach((im, j) => im.classList.toggle("on", i === j));
+      cap.textContent = btns[i].dataset.cap;
+    };
+    btns.forEach((b, i) => b.addEventListener("click", () => pick(i)));
+    box.pick = pick;
+    pick(Math.max(0, btns.findIndex((b) => b.getAttribute("aria-pressed") === "true")));
+  }
+
+  /* ---------- Drag to compare ---------- */
+  for (const box of document.querySelectorAll(".cmp")) {
+    const handle = box.querySelector(".handle"), l = box.querySelector(".tag.l").textContent, r = box.querySelector(".tag.r").textContent;
+    handle.setAttribute("aria-valuemin", "0"); handle.setAttribute("aria-valuemax", "100");
+    const set = (p) => {
+      p = Math.max(0, Math.min(100, p));
+      box.style.setProperty("--pos", p + "%");
+      handle.setAttribute("aria-valuenow", String(Math.round(p)));
+      handle.setAttribute("aria-valuetext", `${Math.round(p)} % ${l}, ${Math.round(100 - p)} % ${r}`);
+    };
+    const fromEvent = (e) => { const b = box.getBoundingClientRect(); set(((e.clientX - b.left) / b.width) * 100); };
+    let drag = null;
+    box.addEventListener("pointerdown", (e) => {
+      if (e.button > 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, live: e.pointerType === "mouse" };
+      if (drag.live) { box.setPointerCapture(e.pointerId); fromEvent(e); e.preventDefault(); }
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      // On touch, a mostly horizontal move takes over; vertical ones keep scrolling the page.
+      if (!drag.live && Math.abs(e.clientX - drag.x) > 6 && Math.abs(e.clientX - drag.x) > Math.abs(e.clientY - drag.y)) { drag.live = true; box.setPointerCapture(e.pointerId); }
+      if (drag.live) fromEvent(e);
+    });
+    const end = (e) => { if (drag && e.pointerId === drag.id) { if (!drag.live && e.type === "pointerup") fromEvent(e); drag = null; } };
+    box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+    handle.addEventListener("keydown", (e) => {
+      const p = +handle.getAttribute("aria-valuenow"), step = e.shiftKey ? 10 : 2;
+      const k = { ArrowLeft: p - step, ArrowDown: p - step, ArrowRight: p + step, ArrowUp: p + step, PageDown: p - 20, PageUp: p + 20, Home: 0, End: 100 }[e.key];
+      if (k !== undefined) { set(k); e.preventDefault(); }
+    });
+    set(parseFloat(box.style.getPropertyValue("--pos")) || 50);
+  }
+
+  /* ---------- Drip strip ---------- */
+  {
+    const steps = [...document.querySelectorAll("#dripStep button")], imgs = [...document.querySelectorAll("#dripStrip .stack img")];
+    const cap = document.getElementById("dripCap"), play = document.getElementById("dripPlay");
+    const CAPS = ["Lens: a pool just starting, a shallow lens on a wide root.", "Pear: as it fills, the root narrows and the drop becomes a pear.", "Full: nearly as big as this pool gets before it lets go.", "Neck: in the last fraction of a second the neck thins toward a thread.", "Snap: the drop falls with exactly the bulb's volume; the cone it leaves behind recoils into a rounded nub.", "Landing: a drop touching down on the puddle, which takes its exact volume; the bead above it was shed by the thread."];
+    let at = Math.max(0, steps.findIndex((b) => b.getAttribute("aria-pressed") === "true")), timer = 0;
+    const show = () => {
+      steps.forEach((b, i) => b.setAttribute("aria-pressed", String(i === at)));
+      imgs.forEach((im, i) => im.classList.toggle("on", i === at));
+      cap.textContent = CAPS[at];
+    };
+    const stop = () => { clearInterval(timer); timer = 0; play.textContent = "Play"; play.setAttribute("aria-pressed", "false"); };
+    steps.forEach((b, i) => b.addEventListener("click", () => { stop(); at = i; show(); }));
+    play.addEventListener("click", () => {
+      if (timer) return stop();
+      play.textContent = "Stop"; play.setAttribute("aria-pressed", "true");
+      at = 0; show();
+      let k = 0; timer = setInterval(() => { k = (k + 1) % 8; if (k > 5) return; at = k; show(); }, 800);
+    });
+    show();
+  }
+
+  /* ---------- Surface nets ---------- */
+  {
+    const c = document.getElementById("sdfCanvas"), res = document.getElementById("sdfRes"), out = document.getElementById("sdfResOut");
+    const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a) / k)); return b + (a - b) * h - k * h * (1 - h); };
+    const f = (x, y) => {
+      let d = Math.hypot(x + 0.55, y + 0.05) - 0.62;
+      d = smin(d, Math.hypot(x - 0.45, y + 0.12) - 0.5, 0.35);
+      d = smin(d, Math.hypot(x - 0.02, y - 0.52) - 0.36, 0.3);
+      return d;
+    };
+    const draw = (ctx, w, h) => {
+      const N = +res.value; out.value = N;
+      const ink = css("--ink"), muted = css("--muted"), candy = css("--candy"), line = css("--line");
+      ctx.clearRect(0, 0, w, h);
+      // Scale for the coarsest grid, whose rounded-up rows reach furthest past the shape; the grid is centred on it.
+      const x0 = -1.42, x1 = 1.42, Y0 = -0.82, Y1 = 1.0, dx = (x1 - x0) / N, ny = Math.ceil((Y1 - Y0) / dx), pad = (ny * dx - (Y1 - Y0)) / 2;
+      const y0 = Y0 - pad, s = Math.min((w - 12) / (x1 - x0), (h - 12) / (Y1 - Y0 + 0.36)), cx = w / 2, cy = h / 2 + ((Y0 + Y1) / 2) * s;
+      const X = (x) => cx + x * s, Y = (y) => cy - y * s;
+      ctx.lineWidth = 1; ctx.fillStyle = line;
+      const step = 3;
+      for (let lv = -0.4; lv <= 0.81; lv += 0.2) {
+        if (Math.abs(lv) < 1e-6) continue;
+        for (let py = 0; py < h; py += step) for (let px = 0; px < w; px += step) {
+          const x = (px - cx) / s, y = (cy - py) / s;
+          const a = f(x, y) - lv, b = f(x + step / s, y) - lv, d = f(x, y - step / s) - lv;
+          if (a * b < 0 || a * d < 0) ctx.fillRect(px, py, 1.2, 1.2);
+        }
+      }
+      const val = [];
+      for (let j = 0; j <= ny; j++) { val[j] = []; for (let i = 0; i <= N; i++) val[j][i] = f(x0 + i * dx, y0 + j * dx); }
+      ctx.strokeStyle = line; ctx.lineWidth = 0.6;
+      for (let i = 0; i <= N; i++) { ctx.beginPath(); ctx.moveTo(X(x0 + i * dx), Y(y0)); ctx.lineTo(X(x0 + i * dx), Y(y0 + ny * dx)); ctx.stroke(); }
+      for (let j = 0; j <= ny; j++) { ctx.beginPath(); ctx.moveTo(X(x0), Y(y0 + j * dx)); ctx.lineTo(X(x1), Y(y0 + j * dx)); ctx.stroke(); }
+      const r = Math.max(1.6, Math.min(3.2, s * dx * 0.12));
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= N; i++) {
+        ctx.beginPath(); ctx.arc(X(x0 + i * dx), Y(y0 + j * dx), r, 0, 7);
+        if (val[j][i] < 0) { ctx.fillStyle = ink; ctx.fill(); } else { ctx.strokeStyle = muted; ctx.lineWidth = 0.8; ctx.stroke(); }
+      }
+      // surface nets: a vertex per crossed cell, edges between neighbours sharing a crossed edge
+      const vert = {};
+      for (let j = 0; j < ny; j++) for (let i = 0; i < N; i++) {
+        const c00 = val[j][i], c10 = val[j][i + 1], c01 = val[j + 1][i], c11 = val[j + 1][i + 1];
+        let sx = 0, sy = 0, n = 0;
+        const edge = (a, b, ax, ay, bx, by) => { if ((a < 0) !== (b < 0)) { const t = a / (a - b); sx += ax + (bx - ax) * t; sy += ay + (by - ay) * t; n++; } };
+        edge(c00, c10, 0, 0, 1, 0); edge(c01, c11, 0, 1, 1, 1); edge(c00, c01, 0, 0, 0, 1); edge(c10, c11, 1, 0, 1, 1);
+        if (n) vert[j * 1000 + i] = [x0 + (i + sx / n) * dx, y0 + (j + sy / n) * dx];
+      }
+      ctx.strokeStyle = candy; ctx.lineWidth = 2.4; ctx.lineJoin = "round";
+      for (let j = 0; j < ny; j++) for (let i = 0; i < N; i++) {
+        const v = vert[j * 1000 + i]; if (!v) continue;
+        if (i + 1 < N && (val[j][i + 1] < 0) !== (val[j + 1][i + 1] < 0)) { const u = vert[j * 1000 + i + 1]; if (u) { ctx.beginPath(); ctx.moveTo(X(v[0]), Y(v[1])); ctx.lineTo(X(u[0]), Y(u[1])); ctx.stroke(); } }
+        if (j + 1 < ny && (val[j + 1][i] < 0) !== (val[j + 1][i + 1] < 0)) { const u = vert[(j + 1) * 1000 + i]; if (u) { ctx.beginPath(); ctx.moveTo(X(v[0]), Y(v[1])); ctx.lineTo(X(u[0]), Y(u[1])); ctx.stroke(); } }
+      }
+      ctx.fillStyle = candy;
+      for (const k in vert) { const v = vert[k]; ctx.beginPath(); ctx.arc(X(v[0]), Y(v[1]), 2.6, 0, 7); ctx.fill(); }
+    };
+    const go = fitCanvas(c, 0.75, draw);
+    res.addEventListener("input", go.paint);
+  }
+
+  /* ---------- Kernel merge ---------- */
+  {
+    const svg = document.getElementById("kernelSvg"), dist = document.getElementById("kDist"), pIn = document.getElementById("kP");
+    const draw = () => {
+      svg.textContent = "";
+      const d = +dist.value, p = +pIn.value, small = narrow(svg);
+      document.getElementById("kDistOut").value = d.toFixed(2); document.getElementById("kPOut").value = p.toFixed(1);
+      const W = small ? 480 : 760, base = 200, sx = small ? 145 : 230, sy = 150, cx = W / 2, r = 0.72, k = 0.55;
+      svg.setAttribute("viewBox", `0 0 ${W} 240`);
+      const ker = (x, c) => { const s2 = ((x - c) / r) ** 2; return s2 >= 1 ? 0 : k * (1 - s2) ** 2; };
+      const xs = []; for (let i = 0; i <= 300; i++) xs.push(-1.6 + (3.2 * i) / 300);
+      const path = (fn) => xs.map((x, i) => `${i ? "L" : "M"}${(cx + x * sx).toFixed(1)},${(base - fn(x) * sy).toFixed(1)}`).join("");
+      const a = (x) => ker(x, -d / 2), b = (x) => ker(x, d / 2);
+      const pn = (x) => { const u = a(x), v = b(x); return u + v > 0 ? (u ** p + v ** p) ** (1 / p) : 0; };
+      el("path", { d: `${path(pn)}L${cx + 1.6 * sx},${base}L${cx - 1.6 * sx},${base}Z`, fill: css("--candy"), "fill-opacity": 0.16, stroke: "none" }, svg);
+      el("line", { x1: 10, x2: W - 10, y1: base, y2: base, class: "ink", "stroke-width": 2 }, svg);
+      el("path", { d: path((x) => a(x) + b(x)), fill: "none", class: "muted-s", "stroke-width": 1.5, "stroke-dasharray": "6 5" }, svg);
+      el("path", { d: path((x) => Math.max(a(x), b(x))), fill: "none", class: "muted-s", "stroke-width": 1.5, "stroke-dasharray": "1.5 4", "stroke-linecap": "round" }, svg);
+      el("path", { d: path(pn), fill: "none", stroke: css("--candy"), "stroke-width": 3, "stroke-linejoin": "round" }, svg);
+      for (const c of [-d / 2, d / 2]) el("line", { x1: cx + c * sx, x2: cx + c * sx, y1: base + 4, y2: base + 12, class: "ink", "stroke-width": 1.5 }, svg);
+      const t = el("text", { x: 14, y: base + 30, class: "t" }, svg); t.textContent = "body surface (rest)";
+      const mid = el("text", { x: 14, y: 22, class: "t-ink" }, svg);
+      mid.textContent = `middle: ${pn(0).toFixed(2)} · sum ${(a(0) + b(0)).toFixed(2)} · max ${Math.max(a(0), b(0)).toFixed(2)}`;
+    };
+    dist.addEventListener("input", draw); pIn.addEventListener("input", draw); redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Blob run ---------- */
+  {
+    const svg = document.getElementById("runSvg");
+    const draw = () => {
+      svg.textContent = "";
+      const small = narrow(svg), ink = css("--ink"), candy = css("--candy"), muted = css("--muted");
+      const cx = small ? 215 : 400, cy = 165, R = small ? 120 : 138, gx = small ? 40 : 90;
+      svg.setAttribute("viewBox", small ? "0 0 520 420" : "0 0 760 420");
+      // body: a softened square seen from the side
+      const pt = (a, rr = R) => { const c = Math.cos(a), s = Math.sin(a), e = 4, k = Math.pow(Math.abs(c) ** e + Math.abs(s) ** e, -1 / e); return [cx + rr * k * c, cy - rr * k * s * 0.92]; };
+      let d = ""; for (let i = 0; i <= 200; i++) { const [x, y] = pt((i / 200) * Math.PI * 2); d += (i ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1); }
+      el("path", { d: d + "Z", fill: css("--ground"), stroke: ink, "stroke-width": 2 }, svg);
+      // trail: from the seep point down the right side to the bottom
+      const a0 = 0.95, a1 = -1.32, steps = 60;
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps, a = a0 + (a1 - a0) * t, [x, y] = pt(a, R + 2 + 3 * t), [x2, y2] = pt(a + (a1 - a0) / steps, R + 2 + 3 * (t + 1 / steps));
+        el("line", { x1: x, y1: y, x2, y2, stroke: candy, "stroke-width": 1 + 7 * t * t, "stroke-linecap": "round", "stroke-opacity": 0.25 + 0.75 * t }, svg);
+      }
+      // the blob at three moments: stretched along its path, shrinking as the trail takes its volume
+      for (const [t, sz] of [[0.0, 12], [0.4, 10], [0.72, 8]]) {
+        const a = a0 + (a1 - a0) * t, rr = R + sz * 0.55, [x, y] = pt(a, rr), [p0, q0] = pt(a + 0.01, rr), [p1, q1] = pt(a - 0.01, rr);
+        const ang = (Math.atan2(q1 - q0, p1 - p0) * 180) / Math.PI;
+        el("ellipse", { cx: x, cy: y, rx: sz * (1.2 + 1.2 * t), ry: sz * 0.62, transform: `rotate(${ang} ${x} ${y})`, fill: candy }, svg);
+      }
+      // pool and drop at the bottom
+      const [bx, by] = pt(-Math.PI / 2 + 0.18);
+      el("path", { d: `M${bx - 34},${by - 2} C${bx - 26},${by + 6} ${bx - 26},${by + 30} ${bx - 14},${by + 46} C${bx - 6},${by + 58} ${bx + 6},${by + 58} ${bx + 14},${by + 46} C${bx + 26},${by + 30} ${bx + 26},${by + 6} ${bx + 34},${by - 2} Z`, fill: candy }, svg);
+      el("ellipse", { cx: bx, cy: by + 92, rx: 10, ry: 12, fill: candy }, svg);
+      el("line", { x1: bx, y1: by + 66, x2: bx, y2: by + 84, stroke: muted, "stroke-width": 1.2, "stroke-dasharray": "2 3" }, svg);
+      // gravity arrow
+      el("line", { x1: gx, y1: 70, x2: gx, y2: 180, class: "ink", "stroke-width": 2 }, svg);
+      el("path", { d: `M${gx - 8},170 L${gx},186 L${gx + 8},170 Z`, fill: ink }, svg);
+      const label = (x, y, txt, anchor = "start", cls = "t") => { const t = el("text", { x, y, class: cls, "text-anchor": anchor }, svg); t.textContent = txt; };
+      label(gx, 58, "g", "middle", "t-ink");
+      if (small) { label(gx, 208, "in object", "middle"); label(gx, 224, "space", "middle"); } else label(gx, 208, "in object space", "middle");
+      const [sx0, sy0] = pt(a0, R + 8); label(sx0 + 20, sy0 - 18, "seeps out of the skin");
+      el("line", { x1: sx0 + 18, y1: sy0 - 22, x2: sx0 + 4, y2: sy0 - 6, class: "muted-s" }, svg);
+      const [mx, my] = pt(a0 + (a1 - a0) * 0.45, R + 10);
+      const runL = small ? ["runs downhill,", "stretched along", "its path, leaving", "a thinning trail"] : ["runs downhill,", "stretched along its path,", "leaving a thinning trail"];
+      runL.forEach((s, i) => label(mx + 24, my - 8 + 16 * i, s));
+      label(bx + 44, by + 30, "pools at the low point");
+      label(bx + 22, by + 96, "drop pinches off");
+    };
+    redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Surface walk ---------- */
+  {
+    const svg = document.getElementById("walkSvg"), steps = document.getElementById("walkSteps");
+    // A strip bent over a rounded edge; a move adds a fixed 3D step, then descends greedily over the one-ring from the
+    // last corner to the nearest vertex and keeps the closest point on the edges around it.
+    const walkModel = (cx, cy, R, L) => {
+      const V = [], M = 16;
+      for (let i = 0; i <= M; i++) { const a = -Math.PI + 0.45 + ((Math.PI - 0.9) * i) / M; V.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
+      const d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+      const onSeg = (p, i) => { const [ax, ay] = V[i], [bx, by] = V[i + 1], dx = bx - ax, dy = by - ay; const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy))); return [ax + dx * t, ay + dy * t]; };
+      const project = (p, hint) => {
+        let v = hint;
+        for (;;) { let nx = v; for (const u of [v - 1, v + 1]) if (u >= 0 && u <= M && d2(V[u], p) < d2(V[nx], p)) nx = u; if (nx === v) break; v = nx; }
+        let best = null, bd = Infinity;
+        for (const i of [v - 2, v - 1, v, v + 1]) if (i >= 0 && i < M) { const q = onSeg(p, i), d = d2(q, p); if (d < bd) { bd = d; best = q; } }
+        return { p: best, v: d2(best, V[v]) <= d2(best, V[Math.min(M, v + 1)]) ? v : v + 1 };
+      };
+      const s0 = 4, start = V[s0], tan = [V[s0 + 1][0] - V[s0 - 1][0], V[s0 + 1][1] - V[s0 - 1][1]], tl = Math.hypot(...tan);
+      const delta = [(tan[0] / tl) * L, (tan[1] / tl) * L];
+      const walk = (n) => {
+        let st = { p: start, v: s0 }; const pts = [start], raw = [];
+        for (let k = 0; k < n; k++) { const q = [st.p[0] + delta[0] / n, st.p[1] + delta[1] / n]; raw.push([st.p, q]); st = project(q, st.v); pts.push(st.p); }
+        return { pts, raw };
+      };
+      return { V, start, target: [start[0] + delta[0], start[1] + delta[1]], walk };
+    };
+    const draw = () => {
+      svg.textContent = "";
+      const n = +steps.value, small = narrow(svg); document.getElementById("walkStepsOut").value = n;
+      const ink = css("--ink"), candy = css("--candy"), muted = css("--muted"), line = css("--line");
+      const m = walkModel(380, 290, 190, 300), { V } = m;
+      for (let i = 0; i < V.length - 1; i++) { const [x0, y0] = V[i], [x1, y1] = V[i + 1], mx = (x0 + x1) / 2 + (380 - (x0 + x1) / 2) * 0.12, my = (y0 + y1) / 2 + (290 - (y0 + y1) / 2) * 0.12; el("path", { d: `M${x0},${y0} L${mx},${my} L${x1},${y1}`, fill: "none", stroke: line, "stroke-width": 1 }, svg); }
+      el("path", { d: "M" + V.map((v) => v.join(",")).join(" L"), fill: "none", stroke: ink, "stroke-width": 2 }, svg);
+      for (const v of V) el("circle", { cx: v[0], cy: v[1], r: 3.2, fill: ink }, svg);
+      el("line", { x1: m.start[0], y1: m.start[1], x2: m.target[0], y2: m.target[1], stroke: muted, "stroke-width": 1.4, "stroke-dasharray": "5 5" }, svg);
+      const one = m.walk(1).pts[1];
+      if (n > 1) { el("circle", { cx: one[0], cy: one[1], r: 6, fill: "none", stroke: muted, "stroke-width": 1.5 }, svg); }
+      const { pts, raw } = m.walk(n);
+      for (const [p, q] of raw) {
+        el("line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: muted, "stroke-width": 1 }, svg);
+      }
+      raw.forEach(([, q], i) => el("line", { x1: q[0], y1: q[1], x2: pts[i + 1][0], y2: pts[i + 1][1], stroke: candy, "stroke-width": 1, "stroke-dasharray": "2 3" }, svg));
+      el("path", { d: "M" + pts.map((v) => v.join(",")).join(" L"), fill: "none", stroke: candy, "stroke-width": 3, "stroke-linejoin": "round" }, svg);
+      for (const v of pts) el("circle", { cx: v[0], cy: v[1], r: 5, fill: candy }, svg);
+      const lab = (x, y, t, a = "start") => { const e = el("text", { x, y, class: "t", "text-anchor": a }, svg); e.textContent = t; };
+      lab(m.target[0] + 10, m.target[1] + 4, "raw move");
+      lab(m.start[0] - 10, m.start[1] + 4, "start", "end");
+      const xs = [...V.map((v) => v[0]), m.target[0] + 90, m.start[0] - 60], ys = [...V.map((v) => v[1]), m.target[1]];
+      const x0 = Math.min(...xs) - 10, x1 = Math.max(...xs) + 10, y0 = Math.min(...ys) - 20, y1 = Math.max(...ys) + 44;
+      el("circle", { cx: x0 + 16, cy: y1 - 18, r: 5, fill: candy }, svg); lab(x0 + 28, y1 - 14, `${n} sub-step${n > 1 ? "s" : ""}`);
+      if (n > 1) { el("circle", { cx: x0 + 150, cy: y1 - 18, r: 6, fill: "none", stroke: muted, "stroke-width": 1.5 }, svg); lab(x0 + 162, y1 - 14, "1 step"); }
+      svg.setAttribute("viewBox", `${x0.toFixed(0)} ${y0.toFixed(0)} ${(x1 - x0).toFixed(0)} ${(y1 - y0).toFixed(0)}`);
+      svg.style.maxWidth = small ? "" : "640px";
+    };
+    steps.addEventListener("input", draw); redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Film cross-section ---------- */
+  {
+    const svg = document.getElementById("filmSvg");
+    const draw = () => {
+      svg.textContent = "";
+      const small = narrow(svg), ink = css("--ink"), candy = css("--candy");
+      const W = small ? 480 : 760, base = 170, S = small ? 1100 : 1800, bx = small ? 140 : 210, tx = small ? 360 : 560;
+      svg.setAttribute("viewBox", small ? `0 110 ${W} 105` : `0 90 ${W} 125`);
+      el("line", { x1: 10, x2: W - 10, y1: base, y2: base, stroke: ink, "stroke-width": 2 }, svg);
+      const a = 0.085, A = (0.52 * a * a) / (a + 0.03);
+      let d = ""; for (let i = 0; i <= 200; i++) { const x = -a + 2 * a * i / 200, s2 = (x / a) ** 2, h = s2 >= 1 ? 0 : A * (1 - s2) ** 2; d += (i ? "L" : "M") + (bx + x * S).toFixed(1) + "," + (base - h * S).toFixed(1); }
+      el("path", { d: d + "Z", fill: candy }, svg);
+      const th = 0.004, w = 0.8 * Math.sqrt(th); d = "";
+      for (let i = 0; i <= 200; i++) { const x = -w + 2 * w * i / 200, q = 1 - (x / w) ** 4, h = th * q * q; d += (i ? "L" : "M") + (tx + x * S).toFixed(1) + "," + (base - h * S * 4).toFixed(1); }
+      el("path", { d: d + "Z", fill: candy, "fill-opacity": 0.75 }, svg);
+      const lab = (x, y, t) => { const e = el("text", { x, y, class: "t", "text-anchor": "middle" }, svg); e.textContent = t; };
+      lab(bx, base + 26, "blob (1 − s²)²");
+      lab(tx, base + 26, small ? "trail film, ×4 taller" : "trail film (1 − r⁴/w⁴)², drawn ×4 taller");
+    };
+    redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Rock path ---------- */
+  {
+    const svg = document.getElementById("rockSvg"), modeBtn = document.getElementById("rockMode");
+    let tumble = false;
+    const rot = (u, a) => { const [x, y, z] = u, c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [[t * x * x + c, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, t * y * y + c, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, t * z * z + c]]; };
+    const mm = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+    const tv = (A, v) => [0, 1, 2].map((j) => A[0][j] * v[0] + A[1][j] * v[1] + A[2][j] * v[2]);
+    const draw = () => {
+      svg.textContent = "";
+      const spin = 0.12, small = narrow(svg);
+      const acc = css("--candy"), ink = css("--ink"), line = css("--line");
+      const cx = 380, cy = 165, R = 140;
+      svg.setAttribute("viewBox", small ? "190 0 380 330" : "0 0 760 330");
+      el("circle", { cx, cy, r: R, fill: "none", stroke: line, "stroke-width": 1.5 }, svg);
+      if (!tumble) el("circle", { cx, cy, r: R * Math.sin(0.55), fill: "none", stroke: line, "stroke-dasharray": "3 4" }, svg);
+      // Rock: spin and a tilt about a precessing axis. Tumble: spin and a steady roll instead.
+      let below = "", above = "", prev = null, last = null;
+      for (let i = 0; i <= 2000; i++) {
+        const t = (200 * i) / 2000, p = (2 * Math.PI * t) / 37;
+        const q = tumble ? mm(rot([0, 1, 0], spin * t), rot([1, 0, 0], 0.09 * t)) : mm(rot([0, 1, 0], spin * t), rot([Math.cos(p), 0, Math.sin(p)], 0.55 * Math.sin((2 * Math.PI * t) / 22)));
+        const g = tv(q, [0, -1, 0]), up = g[1] > 0, x = cx + g[0] * R, y = cy + g[2] * R, seg = `${x.toFixed(1)},${y.toFixed(1)}`;
+        if (up) above += (prev === "a" ? "L" : "M") + seg; else below += (prev === "b" ? "L" : "M") + seg;
+        prev = up ? "a" : "b"; last = [x, y];
+      }
+      if (above) el("path", { d: above, fill: "none", stroke: acc, "stroke-width": 1.2, "stroke-opacity": 0.6, "stroke-dasharray": "3 3" }, svg);
+      el("path", { d: below, fill: "none", stroke: acc, "stroke-width": 1.2, "stroke-opacity": 0.8 }, svg);
+      el("circle", { cx: last[0], cy: last[1], r: 5, fill: ink }, svg);
+      const lab = (x, y, s, a = "start") => { const e = el("text", { x, y, class: "t", "text-anchor": a }, svg); e.textContent = s; };
+      lab(cx, cy + R + 22, "the object's equator", "middle");
+      if (!tumble) lab(cx + R * Math.sin(0.55) + 6, cy - 6, "furthest tilt");
+    };
+    modeBtn.addEventListener("click", () => { tumble = !tumble; modeBtn.textContent = `Motion: ${tumble ? "Tumble" : "Rock"}`; draw(); });
+    redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Seep weight ---------- */
+  {
+    const svg = document.getElementById("seepSvg"), eyeIn = document.getElementById("seepEye");
+    const draw = () => {
+      svg.textContent = "";
+      const small = narrow(svg), ea = (+eyeIn.value * Math.PI) / 180; document.getElementById("seepEyeOut").value = `${eyeIn.value}°`;
+      const acc = css("--candy"), ink = css("--ink"), muted = css("--muted"), line = css("--line"), ground = css("--ground");
+      const cx = 380, cy = 165, R = 115, bx0 = small ? 150 : 0, bx1 = small ? 610 : 760;
+      svg.setAttribute("viewBox", `${bx0} 0 ${bx1 - bx0} 320`);
+      const e0 = [1, 0.25], el0 = Math.hypot(...e0), eye = [(e0[0] * Math.cos(ea) - e0[1] * Math.sin(ea)) / el0, (e0[0] * Math.sin(ea) + e0[1] * Math.cos(ea)) / el0];
+      const key = [-0.6 / Math.hypot(0.6, 0.85), 0.85 / Math.hypot(0.6, 0.85)];
+      const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      el("circle", { cx, cy, r: R, fill: ground, stroke: line }, svg);
+      const N = 120, Wt = [];
+      for (let i = 0; i <= N; i++) {
+        const am = (i / N) * 2 * Math.PI, n = [Math.cos(am), Math.sin(am)], up = n[1];
+        Wt.push(up < -0.5 ? 0 : (0.5 + 0.5 * Math.max(0, up)) * (0.2 + 0.8 * ss(0.25, 0.7, Math.sqrt(1 - up * up))) * (0.3 + 0.7 * Math.max(0, n[0] * eye[0] + n[1] * eye[1])) * (0.6 + 0.4 * Math.max(0, n[0] * key[0] + n[1] * key[1])));
+      }
+      const wmax = Math.max(...Wt) || 1;
+      // A band whose width and colour follow the weight, drawn as quads so neighbouring segments meet without steps.
+      for (let i = 0; i < N; i++) {
+        const a0 = (i / N) * 2 * Math.PI, a1 = ((i + 1) / N) * 2 * Math.PI, w0 = Wt[i] / wmax, w1 = Wt[i + 1] / wmax;
+        if (w0 + w1 < 0.004) continue;
+        const h0 = 1 + 11 * w0, h1 = 1 + 11 * w1, P = (a, r) => `${(cx + r * Math.cos(a)).toFixed(2)},${(cy - r * Math.sin(a)).toFixed(2)}`;
+        const pc = Math.round(15 + 85 * (w0 + w1) / 2);
+        el("path", { d: `M${P(a0, R - h0)} L${P(a0, R + h0)} L${P(a1, R + h1)} L${P(a1, R - h1)} Z`, style: `fill: color-mix(in srgb, ${acc} ${pc}%, ${ground}); stroke: color-mix(in srgb, ${acc} ${pc}%, ${ground}); stroke-width: 0.6` }, svg);
+      }
+      const arrow = (dir, label, col) => {
+        // Long enough to clear the body, short enough that the arrow and its label stay in the box.
+        const lw = label.length * 7.4 + 12, rx = dir[0] > 0 ? (bx1 - lw - cx) / dir[0] : dir[0] < 0 ? (cx - bx0 - lw) / -dir[0] : 1e9, ry = dir[1] > 0 ? (cy - 22) / dir[1] : dir[1] < 0 ? (320 - cy - 14) / -dir[1] : 1e9;
+        const len = Math.max(R + 40, Math.min(R + 75, rx, ry));
+        const x2 = cx + dir[0] * len, y2 = cy - dir[1] * len, x1 = cx + dir[0] * (R + 18), y1 = cy - dir[1] * (R + 18);
+        el("line", { x1: x2, y1: y2, x2: x1, y2: y1, stroke: col, "stroke-width": 1.8 }, svg);
+        const a = Math.atan2(y1 - y2, x1 - x2);
+        el("path", { d: `M${x1},${y1} l${-9 * Math.cos(a - 0.4)},${-9 * Math.sin(a - 0.4)} M${x1},${y1} l${-9 * Math.cos(a + 0.4)},${-9 * Math.sin(a + 0.4)}`, stroke: col, "stroke-width": 1.8, fill: "none" }, svg);
+        const t = el("text", { x: x2 + dir[0] * 8, y: y2 - dir[1] * 8 + 4, class: "t", "text-anchor": dir[0] < 0 ? "end" : "start" }, svg); t.textContent = label;
+      };
+      arrow(key, "key light", muted); arrow(eye, "camera", ink);
+      const t = el("text", { x: cx, y: cy + R + 34, class: "t", "text-anchor": "middle" }, svg); t.textContent = "underside: none";
+    };
+    eyeIn.addEventListener("input", draw); redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Pendant drop ---------- */
+  import("./dropShape.js").then(({ dropOutline, createOutline, dropVmax }) => {
+    const svg = document.getElementById("dropSvg"), vsvg = document.getElementById("dropStrip"), life = document.getElementById("life"), play = document.getElementById("lifePlay");
+    // One pool as the day grows it: a lens on root K0 that hangs from K1 once full, letting go at VR of the largest drop.
+    const K0 = 0.6, K1 = 0.32, VR = 0.9, VMAX = dropVmax(K1);
+    const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const rootAt = (v) => K1 + (K0 - K1) * (1 - ss(0.03, 0.8, v));
+    const o = createOutline(), nub = createOutline();
+    const S = 110, CX = 260, SKIN = 60;
+    const state = (L) => ({ v: VR * Math.min(1, L), pinch: Math.max(0, Math.min(1, (L - 1) / 0.2)), fall: Math.max(0, (L - 1.2) / 0.1) });
+    const outlinePath = (q, Y, s = S) => {
+      const r = [], l = [];
+      for (let i = 0; i < q.n; i++) r.push(`${(CX + q.r[i] * s).toFixed(1)},${Y(q.z[i]).toFixed(1)}`);
+      for (let i = q.n - 1; i >= 0; i--) l.push(`${(CX - q.r[i] * s).toFixed(1)},${Y(q.z[i]).toFixed(1)}`);
+      return `M${l.join(" L")} L${r.join(" L")} Z`;
+    };
+    const draw = () => {
+      svg.textContent = "";
+      const L = +life.value, ink = css("--ink"), candy = css("--candy"), muted = css("--muted");
+      const { v, pinch, fall } = state(L);
+      el("rect", { x: 0, y: 0, width: 520, height: SKIN, fill: css("--ground") }, svg);
+      el("line", { x1: 0, x2: 520, y1: SKIN, y2: SKIN, stroke: ink, "stroke-width": 2 }, svg);
+      const skinLabel = el("text", { x: 12, y: SKIN - 12, class: "t" }, svg); skinLabel.textContent = "body underside (skin)";
+      const lab = (x, y, s, a = "start") => { const e = el("text", { x, y, class: "t", "text-anchor": a }, svg); e.textContent = s; };
+      let stage, vol, root;
+      if (fall === 0) {
+        dropOutline(o, K0, K1, v, 1, pinch);
+        const Y = (z) => SKIN + (o.H - z) * S;
+        el("path", { d: outlinePath(o, Y), fill: candy }, svg);
+        stage = pinch > 0 ? (pinch > 0.75 ? "thread" : "neck") : v < 0.25 ? "lens" : v < 0.7 ? "pear" : "full";
+        vol = o.V; root = 2 * rootAt(v);
+        lab(CX + 18, Y(0) + 22, "tip");
+        if (pinch > 0) { const yn = Y(o.zNeck); lab(CX + 80, yn + 4, "neck"); el("line", { x1: CX + 76, y1: yn, x2: CX + 30, y2: yn, stroke: muted }, svg); }
+        else lab(CX + o.W * S + 14, Y(o.zEq) + 4, "equator");
+      } else {
+        // After the snap: the bulb falls with its own volume and the cone left on the skin springs back.
+        dropOutline(o, K0, K1, VR, 1, 1);
+        const vb = o.Vbelow, rr = Math.cbrt((3 * vb) / (4 * Math.PI)), H = o.H;
+        const cy = SKIN + (H - rr) * S + fall * 70, st = 1 + 0.15 * (1 - fall);
+        el("ellipse", { cx: CX, cy, rx: (rr * S) / Math.sqrt(st), ry: rr * S * st, fill: candy }, svg);
+        dropOutline(nub, K0, K1, VR, 1, 1, true);
+        const k = 1 - 0.55 * fall, Y = (z) => SKIN + (nub.H - z) * S * k;
+        el("path", { d: outlinePath(nub, Y), fill: candy }, svg);
+        lab(CX + rr * S + 14, cy + 4, "same volume as the bulb");
+        stage = "falling"; vol = vb; root = 2 * nub.root;
+      }
+      document.getElementById("dStage").textContent = stage;
+      document.getElementById("dVol").textContent = vol.toFixed(2);
+      document.getElementById("dRoot").textContent = root.toFixed(2);
+      document.getElementById("dFill").textContent = `${Math.round((fall > 0 ? VR : v) * 100)} %`;
+      drawVol(v, fall > 0 || pinch > 0);
+    };
+    // The family for the hanging root K1: volume against the profile's arc length, up to past its peak.
+    const shoot = (b, Sa) => {
+      let x = 0, z = 0, f = 0, V = 0; const n = 256, h = Sa / n;
+      const df = (x, z, f) => 2 / b - z - (x > 1e-9 ? Math.sin(f) / x : 1 / b);
+      for (let i = 0; i < n; i++) {
+        const c1 = Math.cos(f), s1 = Math.sin(f), d1 = df(x, z, f);
+        const f2 = f + 0.5 * h * d1, d2 = df(x + 0.5 * h * c1, z + 0.5 * h * s1, f2), c2 = Math.cos(f2), s2 = Math.sin(f2);
+        const f3 = f + 0.5 * h * d2, d3 = df(x + 0.5 * h * c2, z + 0.5 * h * s2, f3), c3 = Math.cos(f3), s3 = Math.sin(f3);
+        const f4 = f + h * d3, d4 = df(x + h * c3, z + h * s3, f4), c4 = Math.cos(f4), s4 = Math.sin(f4);
+        const nx = x + (h / 6) * (c1 + 2 * c2 + 2 * c3 + c4), nz = z + (h / 6) * (s1 + 2 * s2 + 2 * s3 + s4);
+        f += (h / 6) * (d1 + 2 * d2 + 2 * d3 + d4); V += (Math.PI / 3) * (x * x + x * nx + nx * nx) * (nz - z); x = nx; z = nz;
+      }
+      return { x, V };
+    };
+    const fam = [];
+    {
+      let b0 = 50, b1 = 50, peak = -1;
+      for (let i = 1; i <= 160; i++) {
+        const Sa = K1 * 1.0005 + 2.6 * (i / 120) ** 1.3;
+        const g = (l) => shoot(Math.exp(l), Sa).x - K1;
+        let la = i > 2 ? 2 * Math.log(b1) - Math.log(b0) : Math.log(b1), ga = g(la), lc = la - 0.05, gc = g(lc);
+        for (let it = 0; it < 30 && Math.abs(gc) > 1e-7; it++) { const ln = lc - (gc * (lc - la)) / (gc - ga || 1e-12); la = lc; ga = gc; lc = Math.min(Math.max(ln, lc - 0.5), lc + 0.5); gc = g(lc); }
+        if (Math.abs(gc) > 1e-5) break;
+        const V = shoot(Math.exp(lc), Sa).V;
+        fam.push([Sa, V]); b0 = b1; b1 = Math.exp(lc);
+        if (peak < 0 && fam.length > 2 && V < fam[fam.length - 2][1]) peak = fam.length - 2;
+        if (peak >= 0 && fam.length > peak + 18) break;
+      }
+    }
+    const drawVol = (v, done) => {
+      vsvg.textContent = "";
+      const ink = css("--ink"), candy = css("--candy"), muted = css("--muted"), line = css("--line");
+      let pk = 0; fam.forEach(([, V], i) => { if (V > fam[pk][1]) pk = i; });
+      const x0 = 40, x1 = 500, y0 = 150, y1 = 30, Smax = fam[pk][0] * 1.3, Vtop = VMAX * 1.15;
+      const X = (s) => x0 + (s / Smax) * (x1 - x0), Y = (V) => y0 - (V / Vtop) * (y0 - y1);
+      el("rect", { x: x0, y: Y(0.97 * VMAX), width: x1 - x0, height: Y(0.72 * VMAX) - Y(0.97 * VMAX), fill: candy, "fill-opacity": 0.1 }, vsvg);
+      el("line", { x1: x0, x2: x1, y1: y0, y2: y0, stroke: line }, vsvg);
+      el("line", { x1: x0, x2: x0, y1: y0, y2: y1, stroke: line }, vsvg);
+      let d = "";
+      fam.filter(([s]) => s <= Smax).forEach(([s, V], i) => { d += (i ? "L" : "M") + X(s).toFixed(1) + "," + Y(V).toFixed(1); });
+      el("path", { d, fill: "none", stroke: ink, "stroke-width": 2 }, vsvg);
+      const [ps, pv] = fam[pk];
+      el("circle", { cx: X(ps), cy: Y(pv), r: 4, fill: "none", stroke: ink, "stroke-width": 1.5 }, vsvg);
+      const t = (x, y, s, a = "start", cls = "t") => { const e = el("text", { x, y, class: cls, "text-anchor": a }, vsvg); e.textContent = s; };
+      t(X(ps) - 10, Y(pv) - 12, "largest drop that can hang", "end");
+      t(x0 + 8, Y(0.72 * VMAX) - 6, "pools let go in this band");
+      t(x0 + 6, y0 + 18, "volume against the profile's length, root fixed");
+      // The pool's volume rides up the stable branch.
+      const V = (done ? VR : v) * VMAX;
+      let j = 0; while (j < pk && fam[j + 1][1] < V) j++;
+      const a = fam[j], b = fam[Math.min(j + 1, pk)], u = b[1] > a[1] ? Math.max(0, Math.min(1, (V - a[1]) / (b[1] - a[1]))) : 0;
+      el("circle", { cx: X(a[0] + (b[0] - a[0]) * u), cy: Y(V), r: 5, fill: candy }, vsvg);
+    };
+    let raf = 0, last = 0;
+    const tick = (now) => {
+      if (!last) last = now;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      let v = +life.value + dt * ((+life.value > 1) ? 0.12 : 0.22);
+      if (v > 1.3) v = 0;
+      life.value = v; draw(); raf = requestAnimationFrame(tick);
+    };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; play.textContent = "Play"; play.setAttribute("aria-pressed", "false"); };
+    play.addEventListener("click", () => {
+      if (raf) stop();
+      else { last = 0; raf = requestAnimationFrame(tick); play.textContent = "Pause"; play.setAttribute("aria-pressed", "true"); }
+    });
+    new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting && raf) stop(); })).observe(svg);
+    life.addEventListener("input", draw);
+    redrawers.push(draw); draw();
+
+    /* ---------- Skin vertices onto the profile ---------- */
+    const msvg = document.getElementById("mapSvg"), mt = document.getElementById("mapT");
+    const mo = createOutline();
+    const outR = (q, zz) => {
+      if (zz <= 0) return q.r[0];
+      if (zz >= q.z[q.n - 1]) return q.r[q.n - 1];
+      let i = 0; while (i < q.n - 2 && q.z[i + 1] < zz) i++;
+      const t = (zz - q.z[i]) / Math.max(q.z[i + 1] - q.z[i], 1e-12);
+      return q.r[i] + (q.r[i + 1] - q.r[i]) * t;
+    };
+    const drawMap = () => {
+      msvg.textContent = "";
+      const small = narrow(msvg), t = +mt.value; document.getElementById("mapTOut").value = t.toFixed(2);
+      const ink = css("--ink"), candy = css("--candy"), muted = css("--muted");
+      dropOutline(mo, K0, K1, 0.85, 1);
+      const W = small ? 480 : 760, Sm = small ? 125 : 160, MX = W / 2, MS = 70, zt = mo.H, rd = mo.W, cR = 0.5 * rd, M = 160;
+      // pendants.js profile(): the outline spread over a rest disc by area, with extra weight on thin parts and bends.
+      const oz = [], orr = [], orho = []; let mu = 0, lastAng = 0;
+      for (let j = 0; j <= M; j++) {
+        const z = (0.5 + 0.5 * Math.cos((Math.PI * j) / M)) * zt, r = j === 0 ? 0 : outR(mo, zt - z);
+        if (j > 0) {
+          const ds = Math.hypot(r - orr[j - 1], z - oz[j - 1]), rm = 0.5 * (r + orr[j - 1]), tip = ss(0, 0.5 * rd, zt - z);
+          const ang = Math.atan2(z - oz[j - 1], r - orr[j - 1]);
+          if (j > 1) mu += 0.6 * rd * rd * tip * Math.abs(Math.atan2(Math.sin(ang - lastAng), Math.cos(ang - lastAng)));
+          lastAng = ang;
+          mu += (rm + cR * tip * (2 - ss(0, 0.5 * rd, rm))) * ds;
+        }
+        oz.push(z); orr.push(r); orho.push(mu);
+      }
+      const r1 = orr[M], k = Math.min(Math.max((2 * mu) / (r1 * r1), 1.5), 3.5), rhoA = Math.sqrt((2 * mu) / k);
+      const rho0 = Math.max(rhoA, r1) + 0.5 * rd + 0.02 + 0.5 * Math.abs(rhoA - r1), span = rho0 - rhoA;
+      for (let j = 0; j <= M; j++) orho[j] = Math.sqrt((2 * orho[j]) / k);
+      const sec = (rho0 - r1) / span, m0 = Math.min(Math.max((k * rhoA) / (r1 + cR), 0.2 * sec), 3 * sec);
+      const Y = (z) => MS + z * Sm;
+      el("line", { x1: 10, x2: W - 10, y1: MS, y2: MS, stroke: ink, "stroke-width": 2 }, msvg);
+      el("path", { d: (() => { const r = [], l = []; for (let j = 0; j <= M; j++) { r.push(`${(MX + orr[j] * Sm).toFixed(1)},${Y(oz[j]).toFixed(1)}`); l.unshift(`${(MX - orr[j] * Sm).toFixed(1)},${Y(oz[j]).toFixed(1)}`); } return `M${l.join(" L")} L${r.join(" L")} Z`; })(), fill: candy, "fill-opacity": 0.14 * t, stroke: candy, "stroke-opacity": 0.6 * t, "stroke-dasharray": "3 4" }, msvg);
+      const NV = 15;
+      let j = 0;
+      for (let i = 0; i < NV; i++) {
+        const rho = (rho0 * i) / (NV - 1);
+        let r, z, skirt = false;
+        if (rho <= rhoA) {
+          while (j < M - 1 && orho[j + 1] < rho) j++;
+          const u = Math.min(1, Math.max(0, (rho - orho[j]) / Math.max(orho[j + 1] - orho[j], 1e-9)));
+          r = orr[j] + (orr[j + 1] - orr[j]) * u; z = oz[j] + (oz[j + 1] - oz[j]) * u;
+        } else {
+          const u = (rho - rhoA) / span, u2 = u * u, u3 = u2 * u;
+          r = (2 * u3 - 3 * u2 + 1) * r1 + (u3 - 2 * u2 + u) * m0 * span + (-2 * u3 + 3 * u2) * rho0 + (u3 - u2) * span;
+          z = 0; skirt = true;
+        }
+        for (const side of i ? [-1, 1] : [1]) {
+          const xr = MX + side * rho * Sm, xp = MX + side * r * Sm, yp = Y(z);
+          const x = xr + (xp - xr) * t, y = MS + (yp - MS) * t;
+          if (t > 0.02 && t < 0.98 && Math.abs(xp - xr) + Math.abs(yp - MS) > 3) el("line", { x1: xr, y1: MS, x2: x, y2: y, stroke: muted, "stroke-width": 0.8, "stroke-dasharray": "2 3" }, msvg);
+          el("circle", { cx: x, cy: y, r: 4.2, fill: i === 0 ? ink : skirt ? muted : candy }, msvg);
+        }
+      }
+      const H = Math.ceil(Y(zt) + 34);
+      msvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const lab = (x, y, s, a = "start") => { const e = el("text", { x, y, class: "t", "text-anchor": a }, msvg); e.textContent = s; };
+      lab(14, MS - 14, small ? "skin vertices, evenly spaced" : "skin vertices, evenly spaced across the disc");
+      lab(small ? W - 14 : MX + 14, Y(zt) + 24, small ? "centre vertex → tip" : "the centre vertex becomes the tip", small ? "end" : "start");
+      if (!small) lab(W - 14, MS - 14, "grey: the skirt eases back onto the skin", "end");
+      else lab(W - 14, MS + 22, "grey: skirt", "end");
+    };
+    mt.addEventListener("input", drawMap); redrawers.push(drawMap); onWidth(msvg, drawMap);
+  });
+
+  /* ---------- Drop wobble ---------- */
+  {
+    const svg = document.getElementById("wobbleSvg");
+    const draw = () => {
+      svg.textContent = "";
+      const small = narrow(svg), candy = css("--candy"), line = css("--line");
+      const W = small ? 480 : 760, w = 38, z = 0.22, T = 0.5, x0 = small ? 46 : 60, x1 = W - 30, y0 = 205, sy = 200;
+      svg.setAttribute("viewBox", `0 0 ${W} 240`);
+      const wd = w * Math.sqrt(1 - z * z);
+      const val = (t) => 1 + 0.25 * Math.exp(-z * w * t) * (Math.cos(wd * t) + (z / Math.sqrt(1 - z * z)) * Math.sin(wd * t));
+      const X = (t) => x0 + (t / T) * (x1 - x0), Y = (v) => y0 - (v - 0.62) * sy;
+      for (const v of [0.8, 1.0, 1.2, 1.4]) { el("line", { x1: x0, x2: x1, y1: Y(v), y2: Y(v), stroke: line, "stroke-width": 1 }, svg); const e = el("text", { x: x0 - 8, y: Y(v) + 4, class: "t", "text-anchor": "end" }, svg); e.textContent = v.toFixed(1); }
+      for (const t of [0, 0.1, 0.2, 0.3, 0.4, 0.5]) { const e = el("text", { x: X(t), y: y0 + 24, class: "t", "text-anchor": "middle" }, svg); e.textContent = `${t.toFixed(1)} s`; }
+      let d = ""; for (let i = 0; i <= 300; i++) { const t = (T * i) / 300; d += (i ? "L" : "M") + X(t).toFixed(1) + "," + Y(val(t)).toFixed(1); }
+      el("path", { d, fill: "none", stroke: candy, "stroke-width": 2.5 }, svg);
+      for (const t of [0, 0.045, 0.09, 0.2, 0.45]) {
+        const v = val(t), cx = X(t) + (t === 0 ? 12 : 0), cy = 22, r = 9;
+        el("path", { d: `M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy} A${r},${r * v} 0 0 1 ${cx - r},${cy} Z`, fill: candy }, svg);
+      }
+    };
+    redrawers.push(draw); onWidth(svg, draw);
+  }
+
+  /* ---------- Puddle (1D thin film) ---------- */
+  {
+    const c = document.getElementById("puddleCanvas"), stateEl = document.getElementById("pState"), autoBtn = document.getElementById("pAuto");
+    const N = 220, h = new Float32Array(N), f = new Float32Array(N + 1);
+    let auto = !reduce, clock = 0, lastSplat = -99, rings = [], burst = 0, nextDrip = 0.4;
+    const HOLD = 8, RAMP = 6, HPIN = 0.028, H0 = 0.05, RATE = 0.15, HMAX = 0.07, DOME = 0.5, DOME_MAX = 0.04, FOOT = 0.15;
+    const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // The height puddle.js draws: a plateau with a rounded rim, domed where film stands above the pinning depth.
+    const shown = (v) => (v <= 1e-6 ? 0 : HMAX * Math.sqrt(ss(FOOT * HPIN, HPIN, v)) + DOME_MAX * (1 - Math.exp((-DOME * Math.max(0, v - HPIN)) / DOME_MAX)));
+    const total = () => { let s = 0; for (let i = 0; i < N; i++) s += h[i]; return s; };
+    const splat = () => {
+      if (total() > 7) return;
+      const c0 = N / 2 + (Math.random() - 0.5) * 30, w = 4, V = 0.6 + Math.random() * 0.5;
+      for (let i = 0; i < N; i++) h[i] += (V / (w * Math.sqrt(Math.PI))) * Math.exp(-(((i - c0) / w) ** 2));
+      lastSplat = clock; rings.push({ x: c0, t: 0 });
+    };
+    function step(dt) {
+      clock += dt;
+      for (let it = 0; it < 4; it++) {
+        for (let i = 1; i < N; i++) { const m = RATE * ss(HPIN, H0, Math.max(h[i], h[i - 1])); f[i] = m * (h[i - 1] - h[i]) * dt * 60; }
+        for (let i = 0; i < N; i++) h[i] = Math.max(0, h[i] + f[i] - f[i + 1]);
+      }
+      const idle = clock - lastSplat, soak = idle < HOLD ? 0 : Math.min(1, (idle - HOLD) / RAMP);
+      if (soak > 0) { const k = Math.exp(-dt * 0.4 * soak); for (let i = 0; i < N; i++) h[i] = Math.max(0, h[i] * k - dt * 0.004 * soak - (h[i] < 0.007 ? h[i] * dt * 2 : 0)); }
+    }
+    for (let k = 0; k < 4; k++) splat();
+    for (let s = 0; s < 1200; s++) step(1 / 600);
+    clock = 0; lastSplat = -2; rings = [];
+    const draw = (ctx, w, hh) => {
+      ctx.clearRect(0, 0, w, hh);
+      const floor = hh - 40, sx = w / N, sy = (floor - 16) / 0.16;
+      ctx.fillStyle = css("--ground"); ctx.fillRect(0, floor, w, hh - floor);
+      ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, floor); ctx.lineTo(w, floor); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, floor);
+      for (let i = 0; i < N; i++) ctx.lineTo(i * sx + sx / 2, floor - h[i] * sy);
+      ctx.lineTo(w, floor); ctx.closePath(); ctx.fillStyle = css("--candy"); ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.5; ctx.beginPath();
+      let on = false;
+      for (let i = 0; i < N; i++) { const v = shown(h[i]); if (v > 0) { const x = i * sx + sx / 2, y = floor - v * sy; if (on) ctx.lineTo(x, y); else ctx.moveTo(x, floor), ctx.lineTo(x, y); on = true; } else if (on) { ctx.lineTo((i - 0.5) * sx, floor); on = false; } }
+      ctx.stroke();
+      const yp = floor - HPIN * sy;
+      ctx.setLineDash([2, 4]); ctx.strokeStyle = css("--muted"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(w, yp); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = css("--muted"); ctx.font = `400 11px ${css("--mono")}`; ctx.textAlign = "right"; ctx.fillText("pinning depth", w - 10, yp - 6); ctx.textAlign = "left";
+      ctx.strokeStyle = css("--candy-soft"); ctx.lineWidth = 1;
+      for (const r of rings) { ctx.globalAlpha = Math.max(0, 1 - r.t); ctx.beginPath(); ctx.ellipse(r.x * sx, floor - 6, 6 + r.t * 90, 3 + r.t * 6, 0, 0, 7); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = css("--muted"); ctx.font = `400 12px ${css("--mono")}`;
+      const idle = clock - lastSplat;
+      ctx.fillText(idle < HOLD ? `drying starts in ${(HOLD - idle).toFixed(1)} s` : total() > 0.01 ? "soaking into the floor" : "dry", 12, hh - 14);
+      stateEl.textContent = idle < 1.2 ? "drop landed" : idle < HOLD ? "spreading" : total() > 0.01 ? "soaking" : "dry";
+    };
+    const resize = fitCanvas(c, (w) => (w < 600 ? 0.5 : 0.26), draw);
+    let raf = 0, last = 0, visible = false;
+    const loop = (now) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+      // Auto drips in bursts of a few drops, then waits long enough for the film to soak away.
+      if (auto) { nextDrip -= dt; if (nextDrip <= 0) { splat(); burst++; if (burst < 4 + Math.floor(Math.random() * 3)) nextDrip = 0.6 + Math.random() * 0.6; else { burst = 0; nextDrip = HOLD + RAMP + 8; } } }
+      for (let s = 0; s < 6; s++) step(dt / 6);
+      rings = rings.filter((r) => (r.t += dt) < 1);
+      resize.paint();
+      raf = !auto && !rings.length && total() < 1e-4 ? 0 : requestAnimationFrame(loop);
+    };
+    const start = () => { if (!raf && visible) { last = 0; raf = requestAnimationFrame(loop); } };
+    document.getElementById("pDrip").addEventListener("click", () => { splat(); start(); });
+    const label = () => { autoBtn.textContent = `Auto: ${auto ? "on" : "off"}`; autoBtn.setAttribute("aria-pressed", String(auto)); };
+    autoBtn.addEventListener("click", () => { auto = !auto; label(); if (auto) { nextDrip = 0.3; burst = 0; start(); } });
+    label();
+    new IntersectionObserver((es) => es.forEach((e) => { visible = e.isIntersecting; if (visible) { if (!reduce) start(); } else if (raf) { cancelAnimationFrame(raf); raf = 0; } })).observe(c);
+  }
+
+  /* ---------- Wax spheres ---------- */
+  {
+    const c = document.getElementById("waxCanvas"), ang = document.getElementById("waxL"), out = document.getElementById("waxLOut");
+    const MFP = [0.16, 0.085, 0.045], WRAP = 0.6, K = 0.75;
+    const lin = (v) => Math.pow(v / 255, 2.2);
+    const draw = (ctx, w, h) => {
+      const a = (+ang.value * Math.PI) / 180;
+      out.value = `${ang.value < 0 ? "−" : ""}${Math.abs(ang.value)}°`;
+      ctx.clearRect(0, 0, w, h);
+      const L = [Math.sin(a), 0.35, Math.cos(a)], ll = Math.hypot(...L); L[0] /= ll; L[1] /= ll; L[2] /= ll;
+      const albedo = [lin(214), lin(194), lin(156)];
+      const R = Math.min(w / 4.6, h / 2.4), size = Math.ceil(R * 2) + 2;
+      const d = Math.min(2, devicePixelRatio || 1);
+      const centers = [w * 0.27, w * 0.73];
+      centers.forEach((cx, which) => {
+        const buf = new ImageData(Math.ceil(size * d), Math.ceil(size * d));
+        const n = buf.width;
+        for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+          const x = (px / n) * 2 - 1, y = 1 - (py / n) * 2, r2 = x * x + y * y;
+          const o = (py * n + px) * 4;
+          if (r2 > 1) { buf.data[o + 3] = 0; continue; }
+          const z = Math.sqrt(1 - r2), ndl = x * L[0] + y * L[1] + z * L[2];
+          const col = [0, 0, 0];
+          for (let ch = 0; ch < 3; ch++) {
+            const amb = 0.12 * albedo[ch] * (0.6 + 0.4 * y);
+            let c1 = albedo[ch] * Math.max(ndl, 0) * 1.4 + amb;
+            if (which === 1) {
+              const wv = WRAP * MFP[ch] / MFP[0];
+              const wrap = Math.max((ndl + wv) / ((1 + wv) * (1 + wv)), 0);
+              const pdl = x * L[0] + y * L[1] + z * L[2];
+              const t = pdl < 0 ? -2 * pdl * 0.55 : 0;
+              const trans = Math.exp(-t / MFP[ch]) * Math.max(0, Math.min(1, 0.6 - ndl)) * (0.5 + 0.5 * Math.max(0, -(L[2])) ** 2);
+              c1 = (1 - K) * albedo[ch] * Math.max(ndl, 0) * 1.4 + K * albedo[ch] * (wrap * 1.4 + trans * 1.2) + amb;
+            }
+            col[ch] = Math.pow(c1 / (1 + c1), 1 / 2.2) * 255 * 1.18;
+          }
+          const edge = Math.min(1, (1 - Math.sqrt(r2)) * n * 0.5);
+          buf.data[o] = col[0]; buf.data[o + 1] = col[1]; buf.data[o + 2] = col[2]; buf.data[o + 3] = 255 * edge;
+        }
+        const tmp = document.createElement("canvas"); tmp.width = n; tmp.height = n; tmp.getContext("2d").putImageData(buf, 0, 0);
+        ctx.drawImage(tmp, cx - R, h / 2 - R, 2 * R, 2 * R);
+      });
+      ctx.fillStyle = css("--muted"); ctx.font = `400 12px ${css("--mono")}`; ctx.textAlign = "center";
+      ctx.fillText("diffuse", centers[0], h - 8); ctx.fillText("wax scattering", centers[1], h - 8);
+    };
+    const go = fitCanvas(c, 0.5, draw);
+    ang.addEventListener("input", go);
+  }
+
+  /* ---------- Thickness trace ---------- */
+  {
+    const svg = document.getElementById("thickSvg");
+    const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a) / k)); return b + (a - b) * h - k * h * (1 - h); };
+    const f = (x, y) => smin(Math.hypot(x + 0.25, y + 0.05) - 0.62, Math.hypot(x - 0.55, y - 0.18) - 0.34, 0.3);
+    const draw = () => {
+      svg.textContent = "";
+      const ink = css("--ink"), candy = css("--candy"), wink = css("--wax-ink"), wax = css("--wax");
+      const S = 170, CX = 200, CY = 205, X = (x) => CX + x * S, Y = (y) => CY - y * S;
+      let d = "";
+      // outline by marching around angles from the centre with bisection
+      for (let i = 0; i <= 240; i++) {
+        const a = (i / 240) * Math.PI * 2; let lo = 0, hi = 1.4;
+        const ox = 0.05, oy = 0.02;
+        for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (f(ox + Math.cos(a) * m, oy + Math.sin(a) * m) < 0) lo = m; else hi = m; }
+        d += (i ? "L" : "M") + X(ox + Math.cos(a) * lo).toFixed(1) + "," + Y(oy + Math.sin(a) * lo).toFixed(1);
+      }
+      el("path", { d: d + "Z", fill: wax, stroke: ink, "stroke-width": 2 }, svg);
+      // light from the upper right; the shaded point on the lower left, snapped onto the surface
+      const L = [0.72, 0.69], ll = Math.hypot(...L); L[0] /= ll; L[1] /= ll;
+      let px = -0.25 - 0.62 * 0.72, py = -0.05 - 0.62 * 0.69;
+      for (let k = 0; k < 20; k++) { const v = f(px, py); px += v * 0.72; py += v * 0.69; }
+      px += L[0] * 0.01; py += L[1] * 0.01;
+      let t = 0.01;
+      const circles = [];
+      for (let i = 0; i < 24; i++) { const x = px + L[0] * t, y = py + L[1] * t, v = f(x, y); if (v > 0) break; circles.push([x, y, -v]); t += Math.max(-v, 0.02); }
+      for (const [x, y, r] of circles) el("circle", { cx: X(x), cy: Y(y), r: r * S, fill: "none", stroke: wink, "stroke-opacity": 0.5, "stroke-width": 1, "stroke-dasharray": "2 3" }, svg);
+      const ex = px + L[0] * t, ey = py + L[1] * t;
+      el("line", { x1: X(px), y1: Y(py), x2: X(ex), y2: Y(ey), stroke: candy, "stroke-width": 2.5 }, svg);
+      for (const [x, y] of circles) el("circle", { cx: X(x), cy: Y(y), r: 3, fill: candy }, svg);
+      el("circle", { cx: X(px), cy: Y(py), r: 5, fill: ink }, svg);
+      el("circle", { cx: X(ex), cy: Y(ey), r: 4, fill: "none", stroke: ink, "stroke-width": 2 }, svg);
+      // light rays
+      for (let k = -1; k <= 1; k++) {
+        const sx = X(ex + L[0] * 0.5) + k * 22, sy = Y(ey + L[1] * 0.5) + k * 22;
+        el("line", { x1: sx, y1: sy, x2: sx - 46, y2: sy + 46, stroke: ink, "stroke-width": 1.6 }, svg);
+        el("path", { d: `M${sx - 46},${sy + 46} l3,-11 l8,8 Z`, fill: ink }, svg);
+      }
+      const lab = (x, y, s, cls = "t", anchor = "start", fill) => { const e = el("text", { x, y, class: cls, "text-anchor": anchor }, svg); if (fill) e.style.fill = fill; e.textContent = s; };
+      lab(X(ex + L[0] * 0.5) + 30, Y(ey + L[1] * 0.5) - 26, "key light", "t-ink");
+      lab(6, Y(py) + 36, "shaded point", "t-ink");
+      lab(X((px + ex) / 2) + 14, Y((py + ey) / 2) + 22, `t = ${t.toFixed(2)}`, "t-ink", "start", wink);
+      lab(16, 368, "steps of size −sdf(p), until outside", "t");
+    };
+    redrawers.push(draw); draw();
+  }
+  /* ---------- Sideways-scrolling figures: fade the edge they continue past ---------- */
+  for (const box of document.querySelectorAll(".scroll")) {
+    const mark = () => {
+      const max = box.scrollWidth - box.clientWidth;
+      box.classList.toggle("more-r", max > 2 && box.scrollLeft < max - 2);
+      box.classList.toggle("more-l", max > 2 && box.scrollLeft > 2);
+    };
+    box.addEventListener("scroll", mark, { passive: true });
+    new ResizeObserver(mark).observe(box);
+  }
+})();
+</script>
+
+</body>
+</html>

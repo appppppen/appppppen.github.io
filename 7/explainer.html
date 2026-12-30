@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../modules/theme.js"></script><script src="../modules/page.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Hollow Hollows</title>
+<meta name="description" content="How Codevember 2026 day 7, Hollow, cuts a solid into a lattice of rounded Voronoi struts, opens it cell by cell, and lets a light inside find its way out through the holes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* One reading column on Hollow's studio grey; figures sit on their own panels, accents from the glow. */
+:root {
+  --bg: #d6d3cd;
+  --panel: #e5e2dc;
+  --ink: #1c1915;
+  --muted: #5a544c;
+  --line: #bdb6ac;
+  --accent: #b04a0c;
+  --magenta: #9c1a6c;
+  --cyan: #b8860b;
+  --ground: #cbc7c0;
+  --env: #f1eee9;
+  --glow: #f2a24e;
+  --shell: #f4ece2;
+  --hole: #3b342d;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Literata", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141210; --panel: #1f1c19; --ink: #eeeae4; --muted: #a8a097; --line: #3a3530;
+    --accent: #f29a5a; --magenta: #e27ab8; --cyan: #f2c76a; --ground: #26231f; --env: #2e2a26;
+    --glow: #ffb066; --shell: #d9cfc3; --hole: #0c0a08;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141210; --panel: #1f1c19; --ink: #eeeae4; --muted: #a8a097; --line: #3a3530;
+    --accent: #f29a5a; --magenta: #e27ab8; --cyan: #f2c76a; --ground: #26231f; --env: #2e2a26;
+    --glow: #ffb066; --shell: #d9cfc3; --hole: #0c0a08;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+main { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 72px; }
+.col { max-width: 680px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-weight: 800; font-size: clamp(44px, 9vw, 104px); letter-spacing: -0.035em; }
+h2 { font-weight: 700; font-size: clamp(28px, 4.4vw, 42px); letter-spacing: -0.02em; }
+h3 { font-weight: 700; font-size: 19px; letter-spacing: -0.005em; }
+p { margin: 0; }
+.prose { display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow b { color: var(--accent); font-weight: 600; }
+code, .mono { font-family: var(--mono); font-size: 0.84em; }
+code { background: color-mix(in srgb, var(--ink) 7%, transparent); padding: 0.08em 0.35em; border-radius: 3px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+section { display: flex; flex-direction: column; gap: 24px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-top: 48px; }
+.hero .lede { font-size: 20px; line-height: 1.5; max-width: 34ch; }
+.hero-text { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.hero h1 .holo { color: var(--accent); }
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .hero h1 .holo {
+    background: linear-gradient(100deg, var(--accent) 10%, var(--magenta) 55%, var(--cyan) 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+}
+.hero figure { margin: 0; position: relative; }
+.hero img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 2px; }
+.hero figcaption { font: 400 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 400 13px/1.3 var(--mono); color: var(--muted); }
+.meta span b { color: var(--ink); font-weight: 600; }
+
+/* Figures */
+.fig { background: var(--panel); border-radius: 4px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.fig-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: baseline; }
+.fig-cap { font-size: 14.5px; line-height: 1.5; color: var(--muted); max-width: 70ch; }
+.fig canvas { display: block; width: 100%; max-width: 100%; touch-action: pan-y; }
+.scroll { overflow-x: auto; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; font: 400 13px/1.2 var(--mono); color: var(--muted); }
+.controls label { display: flex; gap: 10px; align-items: center; }
+.controls output { color: var(--ink); min-width: 3ch; font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: var(--accent); width: 130px; }
+select {
+  font: 400 13px/1.2 var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 3px; padding: 6px 8px;
+}
+button {
+  font: 600 13px/1 var(--mono); color: var(--bg); background: var(--ink); border: 0; border-radius: 3px;
+  padding: 9px 14px; cursor: pointer;
+}
+button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 400 12.5px/1.2 var(--mono); color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid currentColor; vertical-align: middle; margin-right: 6px; }
+.legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; vertical-align: middle; margin-right: 6px; }
+.legend .ring { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; vertical-align: middle; margin-right: 6px; }
+.legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: currentColor; vertical-align: middle; margin-right: 6px; }
+.readout { display: flex; flex-wrap: wrap; gap: 6px 22px; font: 400 13px/1.3 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.readout b { color: var(--ink); font-weight: 600; }
+
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 24px; font-size: 15px; line-height: 1.45; margin: 0; padding: 0; list-style: none; }
+.keys li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.keys b { font: 600 13px/1 var(--mono); }
+footer { font: 400 13px/1.6 var(--mono); color: var(--muted); border-top: 1px solid var(--line); padding-top: 20px; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 28px; gap: 28px; }
+  .fig { padding: 16px; }
+  main { gap: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* Renders: segmented sets and drag-to-compare */
+.media { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; max-width: 560px; }
+.media-head { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.media-head .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.media-head .seg button { flex: none; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.media-head > button { flex: none; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 4px; background: var(--panel); align-self: flex-start; }
+.fig .seg { background: var(--bg); }
+.seg button { background: transparent; color: var(--muted); font-weight: 400; padding: 7px 11px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.stack { position: relative; border-radius: 2px; overflow: hidden; }
+.stack img { display: block; width: 100%; height: auto; }
+.stack img + img { position: absolute; inset: 0; }
+.stack img:not(.on) { opacity: 0; visibility: hidden; }
+.cmp { position: relative; border-radius: 2px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; --pos: 50%; }
+.cmp img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.cmp .before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.cmp .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
+.cmp:has(.handle:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cmp .handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+.cmp .handle::before { content: "◂ ▸"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1; font: 600 11px/1 var(--mono); color: #222; white-space: nowrap; }
+.cmp .tag { position: absolute; top: 10px; font: 600 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: rgb(0 0 0 / 0.45); padding: 5px 7px; border-radius: 2px; pointer-events: none; }
+.cmp .tag.l { left: 10px; }
+.cmp .tag.r { right: 10px; }
+
+figcaption, .credit { font: 400 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.pair > .prose, .pair > .fig { min-width: 0; }
+.seg.seg-wide { flex-wrap: wrap; overflow: visible; }
+.stack::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); pointer-events: none; }
+@media (max-width: 760px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .seg button { min-height: 40px; padding: 10px 12px; }
+  .media-head > button { min-height: 40px; }
+}
+@media (max-width: 540px) {
+  .media-head { flex-wrap: wrap; }
+  .media-head .seg { width: 100%; }
+  #hollowStrip .media-head { flex-wrap: nowrap; }
+  #hollowStrip .media-head .seg { width: auto; }
+}
+@media (max-width: 420px) {
+  .seg:not(.seg-wide) { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { flex: none; white-space: nowrap; padding: 10px 9px; }
+}
+.nw { white-space: nowrap; }
+.fig-cap { text-wrap: pretty; }
+code { white-space: nowrap; }
+@media (max-width: 760px) { code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="hero-text">
+      <div class="eyebrow"><a href="../">Codevember 2026</a> · <b>Day 7</b> · Hollow</div>
+      <h1>How Hollow <span class="holo">hollows</span></h1>
+      <p class="lede">A solid floats in a studio as a smooth skin. Dimples appear on it, break through, and widen into a lattice of rounded Voronoi struts. Then a warm light inside glows through the walls and throws the holes across the floor.</p>
+      <a class="live" href="./">See it live <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.6-4.2a.6.6 0 0 0 0-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></a>
+    </div>
+    <figure>
+      <img src="../screenshots/7.jpg" width="1080" height="1080" alt="A white porcelain trefoil knot hollowed into rounded Voronoi openings, floating above a studio floor and glowing warm from a light inside." fetchpriority="high" decoding="async">
+      <figcaption>A porcelain trefoil, from the live page.</figcaption>
+    </figure>
+  </header>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The idea</div>
+      <h2>A solid skin that opens up</h2>
+      <p>There is no 3D field at run time: everything is a number per vertex on one fixed mesh. Each hole is a threshold on one value, the distance to its cell's border, so opening a hole only moves that threshold, and the struts get round fillets from the same value. The glow through every wall comes from a single cube map of wall thickness, seen from the light, and the <a href="../modules/pipeline/explainer.html">shared pipeline</a> renders the rest.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg seg-wide" role="group" aria-label="Shape">
+          <button type="button" aria-pressed="true" data-cap="A thick trefoil knot: strands pass close, but cells measured along the skin keep each strand's holes its own.">Knot</button>
+          <button type="button" aria-pressed="false" data-cap="Suzanne, from a baked distance field, her ears and brow thickened; seen from above, with more cells so the ears and snout keep their shape.">Suzanne</button>
+          <button type="button" aria-pressed="false" data-cap="A sphere: even curvature, even cells, the plainest case.">Sphere</button>
+          <button type="button" aria-pressed="false" data-cap="A torus.">Torus</button>
+          <button type="button" aria-pressed="false" data-cap="A dodecahedron with rounded edges; its facets show in the outline.">Platonic</button>
+          <button type="button" aria-pressed="false" data-cap="A torus melted smoothly into a sphere.">Blend</button>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/shape-knot.jpg" width="900" height="900" loading="lazy" alt="A trefoil knot hollowed into a lattice of rounded struts.">
+          <img src="explainer/shape-suzanne.jpg" width="900" height="900" loading="lazy" alt="Suzanne the monkey head hollowed into a lattice.">
+          <img src="explainer/shape-sphere.jpg" width="900" height="900" loading="lazy" alt="A hollowed sphere, glowing from inside.">
+          <img src="explainer/shape-torus.jpg" width="900" height="900" loading="lazy" alt="A hollowed torus.">
+          <img src="explainer/shape-platonic.jpg" width="900" height="900" loading="lazy" alt="A hollowed dodecahedron, glowing from inside.">
+          <img src="explainer/shape-blend.jpg" width="900" height="900" loading="lazy" alt="A torus blended into a sphere, hollowed and glowing from inside.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 7, each shape hollowed and lit from inside, from the default camera (Suzanne from above).</p>
+      </div>
+      <div class="prose">
+        <h3>What to watch</h3>
+        <p><strong>The opening</strong>: dimples running ahead on the side facing you, breaking through, widening into holes cell by cell.</p>
+        <p><strong>The struts</strong>: round tubes meeting in soft webs, with oval holes between them.</p>
+        <p><strong>The glow</strong>: at night, the thin walls glowing warm and the pattern of the holes thrown across the floor and the sweep, sharp close by and soft far away.</p>
+        <p><strong>The light</strong>: it follows the pointer, finding its way out through the holes instead of through the walls.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The surface · <b>7/surface.js</b></div>
+      <h2>A mesh, not a field</h2>
+      <p>Carving holes out of a 3D distance field and meshing the result would come out blobby: a field fine enough for crisp struts is too slow to re-mesh while the holes grow. So the 3D field is used only once, to make an even surface mesh. <a href="../3/explainer.html">Surface nets</a> (one vertex per grid cell the surface crosses) mesh each shape's signed distance, sampling finely only next to the surface; the vertices are relaxed along it and pulled back onto it with Newton steps, so the triangles are even and every vertex lies on the surface. That matters because everything that follows, the cells, the border distance and the cut, is stored per vertex, so even triangles make smooth rims. The mesh is turned to its principal axes (Suzanne keeps a fixed upright frame, so she faces you) and scaled so every shape fills the same view.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The cells · <b>7/hollow.js</b></div>
+      <h2>Holes from the distance to a cell's border</h2>
+      <p>Cell sites are Poisson-disc samples spaced by distance along the mesh, not through space, so a strand of the knot passing just under another keeps its own sites. They pack tighter where the surface curves or the solid is thin, never wider apart than the solid is thick, so a cell can't wrap round a tube. Each vertex takes its nearest site along the mesh, then the nearest in space among the cells around it, so every border lies on the plane halfway between two sites.</p>
+      <p>Each vertex then stores <i>b</i>, half the gap between its distance to its own site (F1) and to the next nearest (F2): <i>b</i> = (F2 − F1) / 2, roughly its distance to the cell's border. It is the same from either side of a border, so a strut is continuous across it.</p>
+      <p>A hole is wherever <i>b</i> is greater than the strut's half-width <i>w</i>. The gaps to all the neighbours are blended with a soft minimum that widens with Roundness. Where one neighbour is clearly closest it is just that gap, but near a corner two or three gaps are almost equal and it comes out below all of them: <i>b</i> dips there, so the hole's corner pulls in and the strut swells into a web. At 0 the holes are close to the cells' polygons, shrunk; as it grows they round off into ovals. The figure runs the same rules on a flat patch; drag Erosion (how far the hollowing has got, from 0 to 1) or press Play to watch it open.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>A patch of skin, hollowing</h3>
+        <div class="controls">
+          <label>Erosion <input id="cE" type="range" min="0" max="1" step="0.005" value="1"><output id="cEo">1.00</output></label>
+          <label>Roundness <input id="cR" type="range" min="0" max="1" step="0.01" value="0.85"><output id="cRo">0.85</output></label>
+          <label>Strut <input id="cS" type="range" min="0.1" max="0.6" step="0.01" value="0.25"><output id="cSo">0.25</output></label>
+          <label>Cells <input id="cN" type="range" min="12" max="70" step="1" value="34"><output id="cNo">34</output></label>
+          <button id="cPlay" type="button" class="ghost" aria-pressed="false">Play</button>
+          <button id="cSeed" type="button" class="ghost">New cells</button>
+        </div>
+      </div>
+      <canvas id="cellCanvas" aria-label="A flat patch of skin in relief. As Erosion grows, each cell dimples, breaks through in its middle and widens into a rounded hole, leaving a lattice of struts."></canvas>
+      <div class="legend"><span style="color:var(--muted)"><span class="dot"></span>cell site</span><span style="color:var(--accent)"><span class="dot"></span>open hole</span></div>
+      <p class="fig-cap">Shaded from the wall's thickness, with the lip profile of the next section and a full Fillet. The erosion drifts in from the top left, as on the sculpture it spreads from the side facing the camera, and each cell has a random delay on top. Cells too small for a clean hole stay closed, as they do on the sculpture.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The lip · <b>7/hollow.js</b></div>
+      <h2>Rounded struts from a quarter circle</h2>
+      <p>The skin is thickened either side of the surface, and its thickness follows a quarter round across the lip. With <i>s</i> = (<i>w</i> − <i>b</i>) / <i>r</i>, running from 0 at the rim to 1 a lip radius <i>r</i> inside it (<i>r</i> is Fillet × the strut's half-width), the wall's half-thickness is <i>t</i> · sin <i>θ</i>, where <i>s</i> = 1 − cos <i>θ</i> and <i>t</i> is set by Thickness. The triangles are cut along isolines of <i>s</i> at even steps of <i>θ</i>, marching triangles in bands: each triangle that straddles one of those values is split along the straight line where <i>s</i> crosses it, and the part with <i>s</i> &lt; 0 is dropped, so the rim is an exact contour and the curve is sampled finely whatever the mesh. The normals are analytic: the face normal tilted by the profile's slope.</p>
+    </div>
+    <div class="pair">
+      <div class="media">
+        <div class="stack"><img class="on" src="explainer/closeup-struts.jpg" width="900" height="900" loading="lazy" alt="Close on the lattice: struts that are round tubes, joined in webs around oval holes."></div>
+        <p class="credit">Day 7, close on the struts.</p>
+      </div>
+      <div class="prose">
+        <h3>Tubes, not slabs</h3>
+        <p>The wall is never thicker than the struts are wide, so with a full Fillet every strut comes out a round tube, and the joints read as webs.</p>
+        <p>It is also never thicker than there is room for where another part of the surface passes close, or than the surface's radius of curvature, so it tapers instead of folding through itself. Puff crowns the struts a little along their middle.</p>
+      </div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>One strut in cross-section</h3>
+        <div class="controls">
+          <label>Fillet <input id="lF" type="range" min="0.1" max="1" step="0.01" value="1"><output id="lFo">1.00</output></label>
+          <label>Thickness <input id="lT" type="range" min="0.2" max="1" step="0.01" value="1"><output id="lTo">1.00</output></label>
+          <label>Lip steps <input id="lK" type="range" min="2" max="12" step="1" value="7"><output id="lKo">7</output></label>
+        </div>
+      </div>
+      <div class="scroll"><canvas id="lipCanvas" aria-label="A strut's cross-section between two holes: a wall of constant thickness that rounds off at each rim along a quarter circle, with the mesh's isolines marked along the lip."></canvas></div>
+      <div class="legend"><span style="color:var(--accent)"><i></i>wall outline</span><span style="color:var(--accent)"><span class="dot"></span>isolines of <i>s</i>, even in <i>θ</i></span><span style="color:var(--muted)"><i style="border-top-style:dashed"></i>mid-surface</span></div>
+      <p class="fig-cap">Thickness is relative to the strut's half-width; at 1, with a full Fillet, the cross-section is a circle. Lip steps sets how many isolines of <i>s</i> cut the curve; the sculpture uses 4 (3 on phones).</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Hollowing · <b>7/hollow.js</b> · <b>7/main.js</b></div>
+      <h2>Every cell on its own clock</h2>
+      <p>The erosion runs from 0 to 1 over Hollow time, loosely spreading from the side facing the camera, and each cell has a delay. While a cell is closed, its <i>w</i> sits a lip radius past its largest <i>b</i>, so <i>s</i> ≥ 1 everywhere and the wall is at full thickness. As <i>w</i> comes down, the cell's middle, where <i>b</i> is largest, is the first point to fall inside a lip radius: the quarter round appears there as a dimple from both faces, thins to nothing when <i>w</i> reaches <i>b</i>'s peak, breaks through, and widens to its final strut.</p>
+    </div>
+    <div class="pair">
+      <div class="media" id="hollowStrip">
+        <div class="media-head">
+          <button type="button" class="ghost" id="hollowPlay" aria-pressed="false">Play</button>
+          <div class="seg" role="group" aria-label="Stage of the hollowing" id="hollowStep">
+            <button type="button" aria-pressed="true">Solid</button><button type="button" aria-pressed="false">Dimples</button><button type="button" aria-pressed="false">Through</button><button type="button" aria-pressed="false">Widen</button><button type="button" aria-pressed="false">Mostly</button><button type="button" aria-pressed="false">Open</button>
+          </div>
+        </div>
+        <div class="stack">
+          <img class="on" src="explainer/hollow-0.jpg" width="900" height="900" loading="lazy" alt="The sculpture as a smooth closed skin.">
+          <img src="explainer/hollow-1.jpg" width="900" height="900" loading="lazy" alt="Shallow dimples appearing on the skin.">
+          <img src="explainer/hollow-2.jpg" width="900" height="900" loading="lazy" alt="The first dimples breaking through into holes.">
+          <img src="explainer/hollow-3.jpg" width="900" height="900" loading="lazy" alt="Holes widening across the surface.">
+          <img src="explainer/hollow-4.jpg" width="900" height="900" loading="lazy" alt="The lattice nearly open.">
+          <img src="explainer/hollow-5.jpg" width="900" height="900" loading="lazy" alt="The finished lattice of rounded struts.">
+        </div>
+        <p class="fig-cap" id="hollowCap" aria-live="polite"></p>
+        <p class="credit">Day 7, one hollowing of the trefoil by day, the light inside off (its bulb is the small sphere in the middle).</p>
+      </div>
+      <div class="prose">
+        <h3>Smooth between cuts</h3>
+        <p>Re-cutting needs no 3D field, only a pass over the triangles, so the workers (two on most desktops, one on smaller phones) deliver a new mesh every few hundredths of the erosion.</p>
+        <p>Each mesh is also worked out a little further along, and every vertex keeps how far it moves per unit of erosion; between meshes the vertex shader slides it on by that much, so rims glide outwards instead of stepping. When meshing is slow, the clock slows down rather than outrunning the newest mesh.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The glow · <b>7/materials.js</b></div>
+      <h2>Light through the walls</h2>
+      <p>The light starts near the middle, at the point clear of every wall from which the most rays hit the skin. From there it renders a cube map of the sculpture, in the sculpture's own frame. Each texel holds not depth but how much wall its ray crosses: with additive blending, faces the ray enters subtract their distance and faces it leaves add theirs, so the sum is the thickness. A ray entering a wall at 1.00 and leaving at 1.03 sums to 0.03, and further walls simply add, in any order, so the whole lattice is one draw with no sorting.</p>
+    </div>
+    <div class="pair">
+      <div class="media">
+        <div class="cmp" tabindex="-1">
+          <img src="explainer/glow-night.jpg" width="900" height="900" loading="lazy" alt="At night the light inside glows through the thin walls and throws the pattern of the holes across the floor.">
+          <img class="before" src="explainer/glow-day.jpg" width="900" height="900" loading="lazy" alt="The same sculpture in daylight, the light inside off; only its bulb shows.">
+          <span class="tag l">Day, glow off</span><span class="tag r">Night, glow on</span>
+          <div class="handle" role="slider" tabindex="0" aria-label="Compare daylight with the glow at night" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+        </div>
+        <p class="credit">Day 7, the same pose by day and at night.</p>
+      </div>
+      <div class="prose">
+        <h3>Thin walls glow warm</h3>
+        <p>Wherever the light lands, that thickness <i>L</i> becomes the fraction of light let through, exp(−<i>σ</i> · <i>L</i>), where <i>σ</i> is how strongly the material absorbs, per colour channel. Red gets through further than blue, as in wax or porcelain, so the thicker the wall, the warmer the light that is left. Glossy stops the most, wax the least.</p>
+        <p>The cube is mip-mapped and sampled over a cone as wide as the light's penumbra at that distance, so the hole patterns sharpen close to the sculpture and blur further away. Being in the sculpture's frame, it is never redrawn for the tumble. It is redrawn when the light moves (every other frame while it travels, every third on phones), when a new mesh arrives, and on desktops a few times a second as the rims glide on between meshes.</p>
+      </div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Drag the light: rays dimmed by the wall they cross</h3>
+        <div class="controls">
+          <label>Finish <select id="gF"><option value="1.7">glossy</option><option value="1.35">plastic</option><option value="1" selected>porcelain</option><option value="0.5">wax</option></select></label>
+          <label>Translucency <input id="gT" type="range" min="0" max="1" step="0.01" value="0.75"><output id="gTo">0.75</output></label>
+        </div>
+      </div>
+      <canvas id="glowCanvas" aria-label="A cross-section of a hollow shell with gaps in it, a light inside. Rays leave the light; those through the gaps reach the room at full strength, those through the wall are dimmed by its thickness." style="touch-action:none"></canvas>
+      <p class="fig-cap">Each ray's brightness is exp(−<i>σ</i> · <i>L</i>), with <i>L</i> the wall length it crosses; rays out through a gap reach the room at full strength. The live page does this per channel. Drag the light toward a wall to watch that wall's shadow darken.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The light's way · <b>7/lightpath.js</b></div>
+      <h2>Through the holes, not through the walls</h2>
+      <p>The light follows the pointer, and a straight line would push it through the walls. So once the lattice is open, a worker also sends a clearance grid: the distance from every node to the nearest wall. The light walks to its target by A* over that grid, paying extra for steps closer to a wall than the Light distance, so it keeps clear where it can but still squeezes through a narrow hole. The path is replanned a few times a second as the target moves. The light doesn't step from node to node: it heads for the furthest point of the path it can see in a straight line, so it cuts corners smoothly.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Point or tap: the light finds a way out</h3>
+        <div class="controls">
+          <label>Light distance <input id="pK" type="range" min="1" max="8" step="0.5" value="4"><output id="pKo">4</output></label>
+        </div>
+      </div>
+      <canvas id="pathCanvas" aria-label="A clearance grid around a hollow shell with gaps. A light inside follows a path planned by A* toward the pointer, going out through a gap rather than through the wall."></canvas>
+      <div class="legend"><span style="color:var(--accent)"><i></i>planned way</span><span style="color:var(--muted)"><i style="border-top-style:dashed"></i>straight line to the target</span><span style="color:var(--muted)"><span class="sw" style="opacity:.35"></span>clearance</span></div>
+      <p class="fig-cap">The same weighted A* as the page, on a slice of the grid. The heuristic counts double, giving up the shortest path for a much faster search; the light only needs one that looks right. Raise Light distance and the path bows out from the walls; it still squeezes through a hole narrower than that.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">The sketch · <b>7/previz.js</b> · <b>7/sketchLines.js</b></div>
+      <h2>A sketch while the settings move</h2>
+      <p>A new sculpture takes a second or two to prepare, too slow to follow a slider. So while the Shape and Hollowing settings move, a worker of its own sketches the result. It meshes the shape coarsely, lays out cells on that mesh with a simplified copy of the mesher's rules, and traces the rims of the holes they will open. The rims are drawn as glowing outlines over the sculpture's own solid skin when only the cells change, and over a coarse stand-in in the sculpture's material when the shape changes, so the glow still comes through. Cells, Variation and Roundness redraw the outlines live; after a shape change they fade in once the settings have rested for 0.45&nbsp;s. The sculpture is built and hollowed 1.2&nbsp;s after the last change.</p>
+    </div>
+    <div class="pair">
+      <div class="media">
+        <div class="stack"><img class="on" src="explainer/sketch.jpg" width="900" height="900" loading="lazy" alt="The trefoil as a solid skin, with glowing outlines tracing the rims of the holes a new cell count will open."></div>
+        <p class="credit">Day 7, the sketch while Cells moves from 150 to 100.</p>
+      </div>
+      <div class="prose">
+        <h3>Outlines, not holes</h3>
+        <p>The outlines are screen-space quads a fixed number of pixels wide, with a soft additive halo, pushed out to the wall's outer face so they sit on the skin.</p>
+        <p>Only the rims are drawn: no cut, no thickening, no cube map, so the sketch keeps up with a slider while the real build waits.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Finish and studio · <b>7/materials.js</b> · <b>7/main.js</b></div>
+      <h2>Glossy, plastic, porcelain or wax</h2>
+      <p>The colour comes from the palette (white, bone, blush or magenta, each with a backdrop to match) and the material from the finish, which sets the roughness, the specular, a sheen, how much of the key comes through thin walls, and how much of the glow gets through.</p>
+    </div>
+    <div class="pair">
+      <div class="media" data-swap>
+        <div class="seg seg-wide" role="group" aria-label="Finish">
+          <button type="button" aria-pressed="false" data-cap="Glossy: a ceramic glaze with crisp highlights, the most opaque to the glow.">Glossy</button>
+          <button type="button" aria-pressed="false" data-cap="Plastic: satin moulded plastic, saturated colour and a faint sheen.">Plastic</button>
+          <button type="button" aria-pressed="true" data-cap="Porcelain: matte-satin with a soft sheen and a little translucency.">Porcelain</button>
+          <button type="button" aria-pressed="false" data-cap="Wax: the key light wraps past the shadow line, and the glow comes through warmest.">Wax</button>
+        </div>
+        <div class="stack">
+          <img src="explainer/finish-glossy.jpg" width="900" height="900" loading="lazy" alt="The magenta dodecahedron in a glossy glaze.">
+          <img src="explainer/finish-plastic.jpg" width="900" height="900" loading="lazy" alt="The magenta dodecahedron in satin plastic.">
+          <img class="on" src="explainer/finish-porcelain.jpg" width="900" height="900" loading="lazy" alt="The magenta dodecahedron in porcelain.">
+          <img src="explainer/finish-wax.jpg" width="900" height="900" loading="lazy" alt="The magenta dodecahedron in wax.">
+        </div>
+        <p class="fig-cap" data-cap aria-live="polite"></p>
+        <p class="credit">Day 7, one sculpture in magenta, closer in, the finish swapped.</p>
+      </div>
+      <div class="prose">
+        <h3>The studio</h3>
+        <p>The sculpture floats a little above the floor, bobbing and tumbling slowly about two axes (Suzanne only sways and nods, so she keeps facing you). A soft window key casts PCSS shadows beside it, and the floor under it is darkened as if a sphere its size hid the studio. A new shape shrinks the old one away, the backdrop fades to the new palette, and the new shape grows in with a little overshoot.</p>
+        <p>The floor and the sweep take the glow straight from the thickness cube, so the pattern of the holes lands on them. As Daylight drops, a soft bounce of the glow, mostly from the floor below and the side facing the camera, fills the skin, and the pipeline's screen-space GI carries a little more of it back, so the form still reads at night, lit from below.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="col prose">
+      <div class="eyebrow">Using it</div>
+      <h2>Controls</h2>
+    </div>
+    <ul class="keys col">
+      <li><b>Drag</b> to orbit, scroll or pinch to zoom. The light follows the mouse or the last tap and stays where it was left; set Light to fixed to hold it near the middle while the sculpture turns around it.</li>
+      <li><b>Shape</b>: a trefoil knot, Suzanne, a sphere, an egg, a torus, a rounded cube, a tetrahedron, octahedron, dodecahedron or icosahedron, a capsule, a blend of two, or random; all but the sphere add sliders of their own. A change sketches, then builds and hollows.</li>
+      <li><b>Hollowing</b>: Cells, Variation, Roundness and Hollow time; <b>Hollow again</b> replays it from a solid skin.</li>
+      <li><b>Look</b>: Strut, Fillet, Thickness, Puff, palette, Translucency, finish and Tumble, all changed in place.</li>
+      <li><b>Light</b>: Glow, Light (pointer or fixed), Light distance, Brightness, Warmth, Daylight and Flicker.</li>
+      <li><b>H</b> hollows it again, <b>L</b> switches the glow, <b>R</b> randomises the shape, cells, look, the light's warmth and day or night.</li>
+      <li><b>Auto change</b>: a new sculpture every 20&nbsp;s (<b>Change every</b>, <span class="nw">5–120&nbsp;s</span>), counted once the current one has finished hollowing.</li>
+      <li><b>Space</b> pauses, <b>Tab</b> hides the panel, <b>F</b> goes fullscreen, <b>P</b> saves a screenshot (<b>Shift+P</b> at 2×).</li>
+    </ul>
+  </section>
+
+  <footer class="col">
+    <div class="meta"><span><b>three.js</b> r187</span><span>WebGL2</span><span>web workers</span><span>desktop and phones</span><span>made in <b>Claude Code</b> with Opus 5.5</span></div>
+    Day 7 of <a href="../">Codevember 2026</a> by Jaume Sanchez Elias. Source in <span class="mono">7/</span> of the <a href="https://github.com/spite/codevember-2026/tree/main/7">codevember-2026 repository</a>; how it is lit and rendered is in the <a href="../modules/pipeline/explainer.html">pipeline explainer</a>.
+  </footer>
+</main>
+
+<script>
+(() => {
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const mulberry = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const hex = (c) => { const m = c.replace("#", ""); return [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16)); };
+  const font = (px, w = 400) => `${w} ${px}px ${css("--mono") || "monospace"}`;
+
+  // A canvas sized to its CSS width at the device pixel ratio; draw() gets (ctx, width, height) in CSS pixels.
+  function setup(canvas, aspect, draw) {
+    const ctx = canvas.getContext("2d");
+    let lastW = -1;
+    const fit = (force) => {
+      if (force !== true && canvas.clientWidth === lastW) return;
+      lastW = canvas.clientWidth;
+      const w = canvas.clientWidth || 600, h = Math.round(typeof aspect === "function" ? aspect(w) : w * aspect);
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.height = h + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(ctx, w, h);
+    };
+    new ResizeObserver(() => requestAnimationFrame(fit)).observe(canvas);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => fit(true));
+    new MutationObserver(() => fit(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    let pend = 0;
+    return { redraw: () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; fit(true); }); } };
+  }
+  const bind = (id, fn, fmt = (v) => (+v).toFixed(2)) => {
+    const el = $(id), out = $(id + "o");
+    const set = () => { if (out) out.textContent = fmt(el.value); fn(+el.value); };
+    el.addEventListener("input", set);
+    if (out) out.textContent = fmt(el.value);
+    return el;
+  };
+
+  // 1. Cells: the mesher's border distance, strut width and per-cell erosion, on a flat patch.
+  {
+    const canvas = $("cellCanvas");
+    const P = { E: 1, round: 0.85, strut: 0.25, n: 34, seed: 7 };
+    let cells = null, field = null, view = null;
+    const RES = 2;
+    function makeCells(W, H) {
+      const rand = mulberry(P.seed * 9973 + P.n);
+      const rho0 = Math.sqrt((W * H) / (1.25 * P.n));
+      const S = [];
+      for (let tries = 0; tries < 6000 && S.length < P.n * 1.6; tries++) {
+        const x = rand() * W, y = rand() * H;
+        const nz = 0.5 + 0.5 * Math.sin(x * 0.013 + 1.7) * Math.cos(y * 0.017 - 0.4);
+        const r = rho0 * clamp(1 + 0.5 * 1.5 * (nz - 0.5), 0.55, 1.8);
+        if (S.every((s) => (s.x - x) ** 2 + (s.y - y) ** 2 >= (0.5 * (r + s.r)) ** 2 * 1.4)) S.push({ x, y, r });
+      }
+      const maxD = Math.hypot(W, H);
+      let rhoMean = 0;
+      for (const s of S) {
+        s.delay = Math.min(1, 0.45 * (Math.hypot(s.x, s.y) / maxD) + 0.5 * rand());
+        s.jitter = 0.88 + 0.24 * rand();
+        rhoMean += s.r / S.length;
+      }
+      return { S, rhoMean };
+    }
+    function makeField(W, H) {
+      const { S } = cells;
+      const nx = Math.ceil(W / RES) + 1, ny = Math.ceil(H / RES) + 1;
+      const B = new Float32Array(nx * ny), C = new Int16Array(nx * ny);
+      for (const s of S) s.bMax = 0;
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          const x = i * RES, y = j * RES;
+          let c = 0, dc = Infinity;
+          const d = S.map((s, q) => { const v = Math.hypot(s.x - x, s.y - y); if (v < dc) { dc = v; c = q; } return v; });
+          const k = Math.max(1e-4, P.round * 0.22 * S[c].r);
+          let eMin = Infinity;
+          for (let q = 0; q < S.length; q++) if (q !== c) eMin = Math.min(eMin, d[q] - dc);
+          let sum = 0;
+          for (let q = 0; q < S.length; q++) if (q !== c) { const e = d[q] - dc - eMin; if (e < 40 * k) sum += Math.exp(-e / k); }
+          const b = 0.5 * (eMin - k * Math.log(sum));
+          B[i + j * nx] = b; C[i + j * nx] = c;
+          if (b > S[c].bMax) S[c].bMax = b;
+        }
+      return { B, C, nx, ny };
+    }
+    function cellState(s) {
+      const wNom = P.strut * 0.5 * Math.sqrt(s.r * cells.rhoMean) * s.jitter;
+      const wF = Math.min(wNom, 0.62 * s.bMax), r = wF;
+      if (s.bMax < 1.5 * wNom) return { w: s.bMax + 2 * r, r, open: -1 };
+      const e = clamp((P.E - 0.55 * s.delay) / 0.45, 0, 1);
+      if (e < 0.3) {
+        const dim = Math.max(smooth(0, 0.3, e), 0.5 * smooth(0, 0.2, P.E - 0.25 * s.delay));
+        return { w: s.bMax + 1.05 * r * (1 - dim), r, open: -1 };
+      }
+      const open = 1 - (1 - (e - 0.3) / 0.7) ** 2.2;
+      return { w: s.bMax - (s.bMax - wF) * open, r, open };
+    }
+    let rebuild = true;
+    const v = setup(canvas, (w) => clamp(w * 0.5, 260, 420), (ctx, W, H) => {
+      if (rebuild || !view || view.W !== W || view.H !== H) {
+        cells = makeCells(W, H); field = makeField(W, H); view = { W, H }; rebuild = false;
+      }
+      const { B, C, nx, ny } = field, S = cells.S;
+      const st = S.map(cellState);
+      const T = new Float32Array(nx * ny);
+      for (let q = 0; q < T.length; q++) {
+        const c = st[C[q]], s = (c.w - B[q]) / c.r;
+        T[q] = s <= 0 ? -1 : s >= 1 ? 1 : Math.sin(Math.acos(1 - s));
+      }
+      const img = ctx.createImageData(nx, ny);
+      const shell = hex(css("--shell")), hole = hex(css("--hole")), glow = hex(css("--glow"));
+      const amp = 9;
+      const Tn = (q) => Math.max(0, T[q]);
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          const q = i + j * nx, t = T[q], o = q * 4;
+          if (t < 0) {
+            // Through the hole: the warm inside, brighter toward the middle of the cell; the rim is blended over a pixel.
+            const c = st[C[q]], s = (c.w - B[q]) / c.r, rim = clamp(1 + s * c.r / (1.2 * RES), 0, 1);
+            const g = 0.35 + 0.4 * clamp(B[q] / (S[C[q]].bMax + 1e-3), 0, 1);
+            for (let k = 0; k < 3; k++) img.data[o + k] = hole[k] + (glow[k] - hole[k]) * g + (shell[k] * 0.45 - hole[k] - (glow[k] - hole[k]) * g) * rim;
+          } else {
+            const tx = (Tn(Math.min(q + 1, q - i + nx - 1)) - Tn(Math.max(q - 1, q - i))) * amp;
+            const ty = (Tn(Math.min(q + nx, T.length - 1)) - Tn(Math.max(q - nx, 0))) * amp;
+            const n = Math.hypot(tx, ty, 1);
+            const lit = clamp((-tx * -0.55 + -ty * -0.6 + 0.58) / n, 0, 1);
+            const sh = 0.5 + 0.55 * lit;
+            const thin = 1 - t;
+            for (let k = 0; k < 3; k++) img.data[o + k] = clamp(shell[k] * sh * (1 - 0.18 * thin) + glow[k] * 0.35 * thin * thin, 0, 255);
+          }
+          img.data[o + 3] = 255;
+        }
+      const off = new OffscreenCanvas(nx, ny);
+      off.getContext("2d").putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, 0, 0, nx * RES, ny * RES);
+      for (let c = 0; c < S.length; c++) {
+        ctx.fillStyle = st[c].open > 0 ? css("--accent") : css("--muted");
+        ctx.globalAlpha = st[c].open > 0 ? 0.9 : 0.55;
+        ctx.beginPath(); ctx.arc(S[c].x, S[c].y, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    });
+    const eIn = bind("cE", (x) => { stopPlay(); P.E = x; v.redraw(); });
+    bind("cR", (x) => { P.round = x; rebuild = true; v.redraw(); });
+    bind("cS", (x) => { P.strut = x; v.redraw(); });
+    bind("cN", (x) => { P.n = x; rebuild = true; v.redraw(); }, (x) => String(x));
+    $("cSeed").addEventListener("click", () => { P.seed++; rebuild = true; v.redraw(); });
+    let playing = false, t0 = 0;
+    const btn = $("cPlay");
+    function stopPlay() { playing = false; btn.textContent = "Play"; btn.setAttribute("aria-pressed", "false"); }
+    const tick = (now) => {
+      if (!playing) return;
+      const t = (now - t0) / 4000;
+      P.E = Math.min(1, t);
+      eIn.value = P.E; $("cEo").textContent = P.E.toFixed(2);
+      v.redraw();
+      if (t < 1) requestAnimationFrame(tick); else stopPlay();
+    };
+    btn.addEventListener("click", () => {
+      if (playing) return stopPlay();
+      playing = true; btn.textContent = "Stop"; btn.setAttribute("aria-pressed", "true");
+      t0 = performance.now(); requestAnimationFrame(tick);
+    });
+  }
+
+  // 2. The lip: wall half-thickness t·sin θ with s = (w − b)/r = 1 − cos θ, across one strut.
+  {
+    const canvas = $("lipCanvas");
+    const P = { fillet: 1, thick: 1, steps: 7 };
+    const v = setup(canvas, (w) => clamp(w * 0.42, 220, 340), (ctx, W, H) => {
+      const ink = css("--ink"), muted = css("--muted"), accent = css("--accent"), shell = css("--shell"), line = css("--line");
+      const w = 1, r = P.fillet * w, t = P.thick * w;
+      const span = 2.1, sx = Math.min(W / (2 * span), (H - 50) / (2 * 1.15)), sy = sx;
+      const X = (x) => W / 2 + x * sx, Y = (y) => (H - 20) / 2 + y * sy;
+      const half = (x) => {
+        const s = (w - Math.abs(x)) / r;
+        return s <= 0 ? null : s >= 1 ? t : t * Math.sin(Math.acos(1 - s));
+      };
+      ctx.clearRect(0, 0, W, H);
+      // Mid-surface.
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = muted; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(X(-span), Y(0)); ctx.lineTo(X(span), Y(0)); ctx.stroke(); ctx.setLineDash([]);
+      // Wall.
+      const N = 400, top = [], bot = [];
+      for (let i = 0; i <= N; i++) {
+        const x = -w + (2 * w * i) / N, h = half(x) ?? 0;
+        top.push([X(x), Y(-h)]); bot.push([X(x), Y(h)]);
+      }
+      ctx.beginPath();
+      top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = shell; ctx.fill();
+      ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.stroke();
+      // Isolines of s at even θ, both sides of the strut.
+      ctx.fillStyle = accent;
+      for (let k = 0; k <= P.steps; k++) {
+        const th = (k / P.steps) * (Math.PI / 2), s = 1 - Math.cos(th);
+        const b = w - s * r, h = t * Math.sin(th);
+        for (const sgn of [-1, 1]) for (const yy of [-h, h]) { ctx.beginPath(); ctx.arc(X(sgn * b), Y(yy), 3, 0, Math.PI * 2); ctx.fill(); }
+      }
+      // Labels.
+      ctx.font = font(11); ctx.fillStyle = muted; ctx.textAlign = "center";
+      ctx.fillText("hole", X(-1.6), Y(0) - 8); ctx.fillText("hole", X(1.6), Y(0) - 8);
+      ctx.fillText("b = 0, the cell border", X(0), H - 6);
+      ctx.strokeStyle = line; ctx.lineWidth = 1;
+      for (const x of [-w, w]) { ctx.beginPath(); ctx.moveTo(X(x), Y(-1.1)); ctx.lineTo(X(x), Y(1.1)); ctx.stroke(); }
+      ctx.fillStyle = ink; ctx.fillText("rim, b = w", X(w), Y(-1.1) - 4); ctx.fillText("rim", X(-w), Y(-1.1) - 4);
+    });
+    bind("lF", (x) => { P.fillet = x; v.redraw(); });
+    bind("lT", (x) => { P.thick = x; v.redraw(); });
+    bind("lK", (x) => { P.steps = x; v.redraw(); }, (x) => String(x));
+  }
+
+  // A slice through a hollow shell: a thick ring with gaps, shared by the glow and the path figures.
+  const ring = (() => {
+    const rand = mulberry(31);
+    const gaps = [];
+    let a = 0.2;
+    while (a < Math.PI * 2 - 0.3) { const g = 0.16 + rand() * 0.22; gaps.push([a, a + g]); a += g + 0.35 + rand() * 0.55; }
+    const R = 1, T = 0.11;
+    const inGap = (ang) => { ang = (ang + Math.PI * 2) % (Math.PI * 2); return gaps.some(([g0, g1]) => ang > g0 && ang < g1); };
+    // Inner strut across the middle, like a tube of a knot passing behind.
+    const wall = (x, y) => {
+      const d = Math.hypot(x, y);
+      if (Math.abs(d - R) < T / 2 && !inGap(Math.atan2(y, x))) return true;
+      return Math.abs(y + 0.15) < T / 2 && Math.abs(x + 0.15) < 0.45;
+    };
+    return { R, T, wall };
+  })();
+
+  // 3. The glow: per ray, the wall length crossed, as exp(−σ L).
+  {
+    const canvas = $("glowCanvas");
+    const P = { sigma: 1, trans: 0.75, lx: 0.25, ly: 0.3 };
+    let geo = null;
+    const v = setup(canvas, (w) => clamp(w * 0.6, 280, 460), (ctx, W, H) => {
+      const sc = Math.min(W / 2 / 1.9, H / 2 / 1.45), cx = W / 2, cy = H / 2;
+      geo = { sc, cx, cy };
+      ctx.fillStyle = css("--hole"); ctx.fillRect(0, 0, W, H);
+      const glow = hex(css("--glow"));
+      ctx.globalCompositeOperation = "lighter";
+      const NR = 900, step = 0.008, maxL = Math.hypot(W, H) / sc;
+      const k = (0.4 + 6 * (1 - P.trans)) * P.sigma / ring.T;
+      for (let i = 0; i < NR; i++) {
+        const a = (i / NR) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+        let L = 0, d = 0;
+        const pts = [];
+        let lastT = 1;
+        pts.push([P.lx, P.ly, 1]);
+        for (; d < maxL; d += step) {
+          const x = P.lx + dx * d, y = P.ly + dy * d;
+          if (ring.wall(x, y)) L += step;
+          const tr = Math.exp(-k * L);
+          if (Math.abs(tr - lastT) > 0.02) { pts.push([x, y, lastT]); pts.push([x, y, tr]); lastT = tr; }
+          if (Math.abs(x) * sc > W / 2 + 4 || Math.abs(y) * sc > H / 2 + 4) { pts.push([x, y, tr]); break; }
+        }
+        for (let p = 0; p + 1 < pts.length; p++) {
+          const [x0, y0, t0] = pts[p], [x1, y1] = pts[p + 1];
+          if (t0 < 0.01) continue;
+          ctx.strokeStyle = `rgba(${glow[0]},${glow[1]},${glow[2]},${0.13 * t0})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(cx + x0 * sc, cy - y0 * sc); ctx.lineTo(cx + x1 * sc, cy - y1 * sc); ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation = "source-over";
+      // The wall itself.
+      ctx.fillStyle = css("--shell");
+      const g = 1 / sc;
+      for (let y = -1.2; y < 1.2; y += g) for (let x = -1.2; x < 1.2; x += g) if (ring.wall(x, y)) ctx.fillRect(cx + x * sc - 0.5, cy - y * sc - 0.5, 1.6, 1.6);
+      ctx.fillStyle = "#fff"; ctx.shadowColor = css("--glow"); ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(cx + P.lx * sc, cy - P.ly * sc, 6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    });
+    const drag = (e) => {
+      if (!geo) return;
+      const r = canvas.getBoundingClientRect();
+      P.lx = (e.clientX - r.left - geo.cx) / geo.sc; P.ly = -(e.clientY - r.top - geo.cy) / geo.sc;
+      v.redraw();
+    };
+    let down = false;
+    canvas.addEventListener("pointerdown", (e) => { down = true; canvas.setPointerCapture(e.pointerId); drag(e); });
+    canvas.addEventListener("pointermove", (e) => down && drag(e));
+    for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(t, () => (down = false));
+    $("gF").addEventListener("change", (e) => { P.sigma = +e.target.value; v.redraw(); });
+    bind("gT", (x) => { P.trans = x; v.redraw(); });
+  }
+
+  // 4. The way: weighted A* over a clearance grid of the same slice, toward the pointer.
+  {
+    const canvas = $("pathCanvas");
+    const P = { keep: 4 };
+    const G = 0.04, EXT = 2.2, n = Math.round((2 * EXT) / G) + 1;
+    const D = new Float32Array(n * n);
+    {
+      // Clearance in grid nodes: a two-pass chamfer distance transform from the walls.
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) D[i + j * n] = ring.wall(-EXT + i * G, -EXT + j * G) ? 0 : 1e9;
+      const a = 1, b = Math.SQRT2;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        let d = D[i + j * n];
+        if (i > 0) d = Math.min(d, D[i - 1 + j * n] + a);
+        if (j > 0) d = Math.min(d, D[i + (j - 1) * n] + a);
+        if (i > 0 && j > 0) d = Math.min(d, D[i - 1 + (j - 1) * n] + b);
+        if (i < n - 1 && j > 0) d = Math.min(d, D[i + 1 + (j - 1) * n] + b);
+        D[i + j * n] = d;
+      }
+      for (let j = n - 1; j >= 0; j--) for (let i = n - 1; i >= 0; i--) {
+        let d = D[i + j * n];
+        if (i < n - 1) d = Math.min(d, D[i + 1 + j * n] + a);
+        if (j < n - 1) d = Math.min(d, D[i + (j + 1) * n] + a);
+        if (i < n - 1 && j < n - 1) d = Math.min(d, D[i + 1 + (j + 1) * n] + b);
+        if (i > 0 && j < n - 1) d = Math.min(d, D[i - 1 + (j + 1) * n] + b);
+        D[i + j * n] = d;
+      }
+    }
+    const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    const cost = new Float32Array(n * n), parent = new Int32Array(n * n), seen = new Uint32Array(n * n);
+    let stamp = 0;
+    const C = 1.6;
+    function plan(from, to) {
+      const st = ++stamp;
+      const node = ([x, y]) => clamp(Math.round((x + EXT) / G), 1, n - 2) + n * clamp(Math.round((y + EXT) / G), 1, n - 2);
+      const start = node(from), goal = node(to);
+      if (D[start] < C) return null;
+      const gi = goal % n, gj = (goal / n) | 0;
+      const h = (q) => Math.hypot((q % n) - gi, ((q / n) | 0) - gj);
+      const open = [[h(start), start]];
+      seen[start] = st; cost[start] = 0; parent[start] = -1;
+      let best = start, bestH = h(start), exp = 0;
+      while (open.length && exp++ < 6000) {
+        let m = 0;
+        for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i;
+        const [, q] = open[m]; open[m] = open[open.length - 1]; open.pop();
+        const hq = h(q);
+        if (hq < bestH) { bestH = hq; best = q; }
+        if (q === goal) break;
+        const qi = q % n, qj = (q / n) | 0;
+        if (qi === 0 || qj === 0 || qi === n - 1 || qj === n - 1) continue;
+        for (const [a, b] of NB) {
+          const r = q + a + b * n;
+          if (D[r] < C) continue;
+          const cr = cost[q] + Math.hypot(a, b) * (1 + (1.5 * Math.max(0, P.keep - D[r])) / P.keep);
+          if (seen[r] === st && cr >= cost[r]) continue;
+          seen[r] = st; cost[r] = cr; parent[r] = q;
+          open.push([cr + 2 * h(r), r]);
+        }
+      }
+      const way = [];
+      for (let q = best; q >= 0; q = parent[q]) way.push([-EXT + (q % n) * G, -EXT + ((q / n) | 0) * G]);
+      return way.reverse();
+    }
+    const light = [0.35, 0.35];
+    // A first target the straight line can't reach: out through a wall, so the way has to bend to a hole.
+    let target = [1.5, 0];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, t = [Math.cos(a) * 1.45, Math.sin(a) * 1.25];
+      let blocked = false;
+      for (let k = 1; k < 60; k++) if (ring.wall(light[0] + (t[0] - light[0]) * k / 60, light[1] + (t[1] - light[1]) * k / 60)) blocked = true;
+      if (!blocked) continue;
+      const w = plan(light, t);
+      if (w && Math.hypot(w[w.length - 1][0] - t[0], w[w.length - 1][1] - t[1]) < 0.1) { target = t; break; }
+    }
+    let way = null, geo = null, last = 0, replanAt = 0;
+    const draw = (ctx, W, H) => {
+      const sc = Math.min(W / 2 / EXT, H / 2 / 1.55), cx = W / 2, cy = H / 2;
+      geo = { sc, cx, cy, ctx, W, H };
+      ctx.clearRect(0, 0, W, H);
+      const accent = css("--accent"), muted = css("--muted");
+      const ink = hex(css("--ink"));
+      const cell = G * sc;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const d = D[i + j * n], x = cx + (-EXT + i * G) * sc, y = cy - (-EXT + j * G) * sc;
+        if (Math.abs(x - cx) > W / 2 + cell || Math.abs(y - cy) > H / 2 + cell) continue;
+        if (d === 0) { ctx.fillStyle = css("--shell"); ctx.fillRect(x - cell / 2, y - cell / 2, cell + 0.5, cell + 0.5); continue; }
+        const a = Math.max(0, 1 - d / (P.keep * 1.5)) * 0.22;
+        if (a > 0.005) { ctx.fillStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a})`; ctx.fillRect(x - cell / 2, y - cell / 2, cell + 0.5, cell + 0.5); }
+      }
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = muted; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx + light[0] * sc, cy - light[1] * sc); ctx.lineTo(cx + target[0] * sc, cy - target[1] * sc); ctx.stroke(); ctx.setLineDash([]);
+      if (way) {
+        ctx.strokeStyle = accent; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx + light[0] * sc, cy - light[1] * sc);
+        for (const [x, y] of way) ctx.lineTo(cx + x * sc, cy - y * sc);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = muted; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx + target[0] * sc, cy - target[1] * sc, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.shadowColor = css("--glow"); ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(cx + light[0] * sc, cy - light[1] * sc, 6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    };
+    const v = setup(canvas, (w) => clamp(w * 0.62, 280, 480), draw);
+    let raf = 0, visible = false, dirty = true;
+    const kick = () => { if (!raf && visible && !reduce) { last = performance.now(); raf = requestAnimationFrame(step); } };
+    const step = (now) => {
+      raf = 0;
+      const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+      if (dirty && now > replanAt) { way = plan(light, target); replanAt = now + 200; dirty = false; }
+      if (way && way.length) {
+        // Follow the way at a fixed speed, dropping waypoints once reached.
+        let budget = 0.9 * dt;
+        while (budget > 0 && way.length) {
+          const [x, y] = way[0], d = Math.hypot(x - light[0], y - light[1]);
+          if (d <= budget) { light[0] = x; light[1] = y; budget -= d; way.shift(); }
+          else { light[0] += ((x - light[0]) / d) * budget; light[1] += ((y - light[1]) / d) * budget; budget = 0; }
+        }
+      }
+      if (geo) draw(geo.ctx, geo.W, geo.H);
+      if (visible && (dirty || (way && way.length))) raf = requestAnimationFrame(step);
+    };
+    const changed = () => {
+      dirty = true; replanAt = Math.min(replanAt, performance.now() + 60);
+      if (reduce) { way = plan(light, target); dirty = false; v.redraw(); } else kick();
+    };
+    const move = (e) => {
+      if (!geo) return;
+      const r = canvas.getBoundingClientRect();
+      target = [(e.clientX - r.left - geo.cx) / geo.sc, -(e.clientY - r.top - geo.cy) / geo.sc];
+      changed();
+    };
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerdown", move);
+    bind("pK", (x) => { P.keep = x; changed(); }, (x) => String(x));
+    new IntersectionObserver(([en]) => { visible = en.isIntersecting; kick(); }).observe(canvas);
+    if (reduce) { way = plan(light, target); dirty = false; v.redraw(); }
+  }
+  /* ---------- Stacked and compared renders: no lightbox, they take their own clicks ---------- */
+  const unzoom = () => {
+    for (const img of document.querySelectorAll(".stack img, .cmp img")) {
+      img.classList.remove("zoomable"); img.removeAttribute("tabindex"); img.removeAttribute("role"); img.removeAttribute("title");
+    }
+  };
+  for (const box of document.querySelectorAll(".stack, .cmp")) box.addEventListener("click", (e) => e.stopPropagation(), true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", unzoom); else unzoom();
+
+  /* ---------- Segmented image sets ---------- */
+  for (const box of document.querySelectorAll("[data-swap]")) {
+    const btns = [...box.querySelectorAll(".seg button")], stacks = [...box.querySelectorAll(".stack")], cap = box.querySelector("[data-cap]:not(button)");
+    const pick = (i) => {
+      btns.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+      for (const st of stacks) [...st.children].forEach((im, j) => im.classList.toggle("on", i === j));
+      cap.textContent = btns[i].dataset.cap;
+    };
+    btns.forEach((b, i) => b.addEventListener("click", () => pick(i)));
+    box.pick = pick;
+    pick(Math.max(0, btns.findIndex((b) => b.getAttribute("aria-pressed") === "true")));
+  }
+
+  /* ---------- Drag to compare ---------- */
+  for (const box of document.querySelectorAll(".cmp")) {
+    const handle = box.querySelector(".handle"), l = box.querySelector(".tag.l").textContent, r = box.querySelector(".tag.r").textContent;
+    handle.setAttribute("aria-valuemin", "0"); handle.setAttribute("aria-valuemax", "100");
+    const set = (p) => {
+      p = Math.max(0, Math.min(100, p));
+      box.style.setProperty("--pos", p + "%");
+      handle.setAttribute("aria-valuenow", String(Math.round(p)));
+      handle.setAttribute("aria-valuetext", `${Math.round(p)} % ${l}, ${Math.round(100 - p)} % ${r}`);
+    };
+    const fromEvent = (e) => { const b = box.getBoundingClientRect(); set(((e.clientX - b.left) / b.width) * 100); };
+    let drag = null;
+    box.addEventListener("pointerdown", (e) => {
+      if (e.button > 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, live: e.pointerType === "mouse" };
+      if (drag.live) { box.setPointerCapture(e.pointerId); fromEvent(e); e.preventDefault(); }
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      // On touch, a mostly horizontal move takes over; vertical ones keep scrolling the page.
+      if (!drag.live && Math.abs(e.clientX - drag.x) > 6 && Math.abs(e.clientX - drag.x) > Math.abs(e.clientY - drag.y)) { drag.live = true; box.setPointerCapture(e.pointerId); }
+      if (drag.live) fromEvent(e);
+    });
+    const end = (e) => { if (drag && e.pointerId === drag.id) { if (!drag.live && e.type === "pointerup") fromEvent(e); drag = null; } };
+    box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+    handle.addEventListener("keydown", (e) => {
+      const p = +handle.getAttribute("aria-valuenow"), step = e.shiftKey ? 10 : 2;
+      const k = { ArrowLeft: p - step, ArrowDown: p - step, ArrowRight: p + step, ArrowUp: p + step, PageDown: p - 20, PageUp: p + 20, Home: 0, End: 100 }[e.key];
+      if (k !== undefined) { set(k); e.preventDefault(); }
+    });
+    set(parseFloat(box.style.getPropertyValue("--pos")) || 50);
+  }
+
+  /* ---------- Hollowing strip ---------- */
+  {
+    const steps = [...document.querySelectorAll("#hollowStep button")], imgs = [...document.querySelectorAll("#hollowStrip .stack img")];
+    const cap = document.getElementById("hollowCap"), play = document.getElementById("hollowPlay");
+    const CAPS = ["Solid: a smooth, closed skin.", "Dimples: shallow pits open here and there over the skin, ahead of the holes.", "Through: the first cells thin to nothing in their middle and break through.", "Widen: each hole grows towards its final size, on its own clock.", "Mostly open: most cells through, the struts still thick.", "Open: the finished lattice of rounded struts."];
+    let at = Math.max(0, steps.findIndex((b) => b.getAttribute("aria-pressed") === "true")), timer = 0;
+    const show = () => {
+      steps.forEach((b, i) => b.setAttribute("aria-pressed", String(i === at)));
+      imgs.forEach((im, i) => im.classList.toggle("on", i === at));
+      cap.textContent = CAPS[at];
+    };
+    const stop = () => { clearInterval(timer); timer = 0; play.textContent = "Play"; play.setAttribute("aria-pressed", "false"); };
+    steps.forEach((b, i) => b.addEventListener("click", () => { stop(); at = i; show(); }));
+    play.addEventListener("click", () => {
+      if (timer) return stop();
+      play.textContent = "Stop"; play.setAttribute("aria-pressed", "true");
+      at = 0; show();
+      let k = 0; timer = setInterval(() => { k = (k + 1) % 8; if (k > 5) return; at = k; show(); }, 700);
+    });
+    show();
+  }
+
+})();
+</script>
+</body>
+</html>
