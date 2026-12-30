@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://appppppen.github.io/sitemap.xml
